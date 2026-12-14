@@ -1,0 +1,14 @@
+<Context>
+  <CookieProcessor sameSiteCookies="lax" />
+  <Resource name="jdbc/datasource_Servicio"
+            auth="Container"
+            type="javax.sql.DataSource"
+            factory="org.apache.tomcat.jdbc.pool.DataSourceFactory"
+            maxActive="20"
+            maxIdle="10"
+            maxWait="10000"
+            username="root"
+            password=""
+            driverClassName="com.mysql.cj.jdbc.Driver"
+            url="jdbc:mysql://localhost:3306/DIPAC?serverTimezone=UTC&amp;useSSL=false&amp;allowPublicKeyRetrieval=true"/>
+</Context>

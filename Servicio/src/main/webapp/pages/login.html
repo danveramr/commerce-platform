@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Iniciar sesión</title>
+    <link rel="stylesheet" href="../estilos.css">
+    <link rel="stylesheet" href="login.css">
+    <script type="module" src="../js/login.js"></script>
+</head>
+<body>
+    <header>
+        <div class="cabecera">
+            <div class="titulo">
+                <h1>Iniciar sesión</h1>
+            </div>
+        </div>
+    </header>
+    <main class="login-main">
+        <section class="login-card" aria-labelledby="login-title">
+            <h2 id="login-title">Accede a tu cuenta</h2>
+            <p>Usa tu correo y contraseña.</p>
+
+            <form id="login-form" class="login-fields">
+                <label for="login-email">Correo electrónico</label>
+                <input id="login-email" name="correo" type="email" autocomplete="username"
+                    maxlength="150" required>
+
+                <label for="login-password">Contraseña</label>
+                <div class="password-control">
+                    <input id="login-password" name="password" type="password"
+                        autocomplete="current-password" required>
+                    <button class="password-toggle" type="button" data-password-toggle="login-password"
+                        aria-controls="login-password" aria-pressed="false" aria-label="Mostrar contraseña">
+                        Mostrar
+                    </button>
+                </div>
+
+                <button id="login-submit" type="submit">Iniciar sesión</button>
+                <p id="login-message" class="auth-message" role="status" aria-live="polite"></p>
+            </form>
+
+            <p class="login-links"><a href="forgotPassword.html">¿Olvidaste tu contraseña?</a></p>
+            <p class="login-links">¿No tienes cuenta? <a href="signUp.html">Regístrate</a></p>
+            <p class="login-links"><a href="verifyEmail.html">¿Necesitas verificar tu correo?</a></p>
+            <a class="login-back" href="../index.html">Volver a la tienda</a>
+        </section>
+    </main>
+    <footer data-shared-footer></footer>
+    <script type="module" src="../js/footer.js"></script>
+</body>
+</html>

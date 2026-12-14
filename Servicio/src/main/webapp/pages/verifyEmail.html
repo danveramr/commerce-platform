@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Verificar correo</title>
+    <link rel="stylesheet" href="../estilos.css">
+    <link rel="stylesheet" href="login.css">
+    <script type="module" src="../js/verifyEmail.js"></script>
+</head>
+<body>
+    <header>
+        <div class="cabecera">
+            <div class="titulo">
+                <h1>Verifica tu correo</h1>
+            </div>
+        </div>
+    </header>
+    <main class="login-main">
+        <section class="login-card" aria-labelledby="verify-title">
+            <h2 id="verify-title">Confirma tu correo electrónico</h2>
+            <p>Escribe el código de 8 dígitos que enviamos a tu correo. Vence en 10 minutos.</p>
+
+            <form id="verify-form" class="login-fields">
+                <label for="verify-email">Correo electrónico</label>
+                <input id="verify-email" type="email" autocomplete="email" maxlength="150" required>
+
+                <label for="verify-code">Código de verificación</label>
+                <input id="verify-code" type="text" inputmode="numeric" autocomplete="one-time-code"
+                    pattern="[0-9]{8}" minlength="8" maxlength="8" aria-describedby="verify-code-help" required>
+                <small id="verify-code-help">Ingresa los 8 números del correo.</small>
+
+                <button id="verify-submit" type="submit">Verificar correo</button>
+                <p id="verify-message" class="auth-message" role="status" aria-live="polite"></p>
+            </form>
+
+            <button id="resend-code" class="secondary-button" type="button">Reenviar código</button>
+            <p class="login-links"><a href="login.html">Volver a iniciar sesión</a></p>
+        </section>
+    </main>
+    <footer data-shared-footer></footer>
+    <script type="module" src="../js/footer.js"></script>
+</body>
+</html>

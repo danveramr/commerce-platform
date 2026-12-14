@@ -1,0 +1,81 @@
+.login-main{
+    min-height: 60vh;
+    display: grid;
+    place-items: center;
+    padding: 2rem;
+    box-sizing: border-box;
+}
+
+.login-card{
+    width: min(100%, 24rem);
+    padding: 2rem;
+    border-radius: 12px;
+    background: white;
+    box-shadow: 0 4px 18px rgba(0, 0, 0, 0.15);
+}
+
+.login-card > p{
+    margin-top: 0.75rem;
+}
+
+.login-fields{
+    display: grid;
+    gap: 0.65rem;
+    margin-top: 1.5rem;
+}
+
+.login-fields[hidden]{
+    display: none;
+}
+
+.login-fields input{
+    width: 100%;
+    padding: 0.65rem;
+    box-sizing: border-box;
+    border: 1px solid #888;
+    border-radius: 6px;
+    font: inherit;
+}
+
+.login-fields button{
+    margin-top: 0.4rem;
+    padding: 0.7rem;
+    cursor: pointer;
+}
+
+.password-control{
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0.5rem;
+}
+
+.password-control .password-toggle{
+    margin: 0;
+    padding: 0.5rem;
+}
+
+.auth-message{
+    min-height: 1.25rem;
+}
+
+.auth-message[data-state="error"]{
+    color: #a32121;
+}
+
+.auth-message[data-state="success"]{
+    color: #176b36;
+}
+
+.login-links{
+    margin-top: 0.75rem;
+}
+
+.login-back{
+    display: inline-block;
+    margin-top: 1rem;
+}
+
+.login-fields button:disabled{
+    cursor: wait;
+    opacity: 0.7;
+}

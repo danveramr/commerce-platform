@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Crear cuenta</title>
+    <link rel="stylesheet" href="../estilos.css">
+    <link rel="stylesheet" href="login.css">
+    <script type="module" src="../js/signUp.js"></script>
+</head>
+<body>
+    <header>
+        <div class="cabecera">
+            <div class="titulo">
+                <h1>Crear cuenta</h1>
+            </div>
+        </div>
+    </header>
+    <main class="login-main">
+        <section class="login-card" aria-labelledby="signup-title">
+            <h2 id="signup-title">Regístrate</h2>
+            <p>Completa tus datos. Verificaremos tu correo antes de activar la cuenta.</p>
+
+            <form id="signup-form" class="login-fields">
+                <label for="signup-name">Nombre</label>
+                <input id="signup-name" name="nombre" type="text" autocomplete="given-name"
+                    maxlength="100" required>
+
+                <label for="signup-surname">Apellido</label>
+                <input id="signup-surname" name="apellido" type="text" autocomplete="family-name"
+                    maxlength="100" required>
+
+                <label for="signup-email">Correo electrónico</label>
+                <input id="signup-email" name="correo" type="email" autocomplete="email"
+                    maxlength="150" required>
+
+                <label for="signup-password">Contraseña</label>
+                <div class="password-control">
+                    <input id="signup-password" name="password" type="password"
+                        autocomplete="new-password" minlength="12" maxlength="72" required>
+                    <button class="password-toggle" type="button" data-password-toggle="signup-password"
+                        aria-controls="signup-password" aria-pressed="false" aria-label="Mostrar contraseña">
+                        Mostrar
+                    </button>
+                </div>
+                <small>Usa entre 12 y 72 caracteres.</small>
+
+                <label for="signup-confirm-password">Confirmar contraseña</label>
+                <div class="password-control">
+                    <input id="signup-confirm-password" name="confirm-password" type="password"
+                        autocomplete="new-password" minlength="12" maxlength="72" required>
+                    <button class="password-toggle" type="button"
+                        data-password-toggle="signup-confirm-password"
+                        aria-controls="signup-confirm-password" aria-pressed="false"
+                        aria-label="Mostrar contraseña">
+                        Mostrar
+                    </button>
+                </div>
+
+                <button id="signup-submit" type="submit">Crear cuenta</button>
+                <p id="signup-message" class="auth-message" role="status" aria-live="polite"></p>
+            </form>
+
+            <p class="login-links"><a href="verifyEmail.html">¿Necesitas reenviar un código de verificación?</a></p>
+            <p class="login-links">¿Ya tienes una cuenta? <a href="login.html">Inicia sesión</a></p>
+            <a class="login-back" href="../index.html">Volver a la tienda</a>
+        </section>
+    </main>
+    <footer data-shared-footer></footer>
+    <script type="module" src="../js/footer.js"></script>
+</body>
+</html>
