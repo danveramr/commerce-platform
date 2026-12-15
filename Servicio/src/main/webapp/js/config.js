@@ -1,6 +1,13 @@
 
-export const API_URL = "http://localhost:8080/Servicio/rest/ws";
+const apiHost = window.location.hostname || "localhost";
+const apiProtocol = window.location.protocol === "https:" ? "https:" : "http:";
+const appRootUrl = new URL("../", import.meta.url);
+export const API_URL = `${apiProtocol}//${apiHost}:8080/Servicio/rest/ws`;
 export const AUTH_URL = API_URL.replace(/\/ws$/, "/auth");
+
+export function appUrl(path) {
+    return new URL(path, appRootUrl).href;
+}
 
 export function crearCliente() {
     const Cliente = globalThis.WSClient;

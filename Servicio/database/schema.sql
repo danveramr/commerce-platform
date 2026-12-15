@@ -24,15 +24,6 @@ CREATE TABLE IF NOT EXISTS fotos_articulos (
     ON DELETE CASCADE
 ) ENGINE=InnoDB;
 
-CREATE TABLE IF NOT EXISTS carrito_compra (
-  id_articulo INT NOT NULL,
-  cantidad INT NOT NULL,
-  PRIMARY KEY (id_articulo),
-  CONSTRAINT fk_carrito_articulo
-    FOREIGN KEY (id_articulo) REFERENCES articulos (id_articulo)
-    ON DELETE CASCADE
-) ENGINE=InnoDB;
-
 CREATE TABLE IF NOT EXISTS usuarios (
   id INT NOT NULL AUTO_INCREMENT,
   nombre VARCHAR(100) NOT NULL,
@@ -42,6 +33,31 @@ CREATE TABLE IF NOT EXISTS usuarios (
   fecha_registro TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (id),
   UNIQUE KEY uq_usuarios_correo (correo)
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS carritos (
+  id_carrito INT NOT NULL AUTO_INCREMENT,
+  usuario_id INT NOT NULL,
+  fecha_creacion TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (id_carrito),
+  UNIQUE KEY uq_carrito_usuario (usuario_id),
+  CONSTRAINT fk_carrito_usuario
+    FOREIGN KEY (usuario_id) REFERENCES usuarios (id)
+    ON DELETE CASCADE
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS carrito_compra (
+  id_carrito INT NOT NULL,
+  id_articulo INT NOT NULL,
+  cantidad INT NOT NULL,
+  PRIMARY KEY (id_carrito, id_articulo),
+  KEY fk_articulo_carrito (id_articulo),
+  CONSTRAINT fk_articulo_carrito
+    FOREIGN KEY (id_articulo) REFERENCES articulos (id_articulo)
+    ON DELETE CASCADE,
+  CONSTRAINT fk_carrito_compra
+    FOREIGN KEY (id_carrito) REFERENCES carritos (id_carrito)
+    ON DELETE CASCADE
 ) ENGINE=InnoDB;
 
 CREATE TABLE IF NOT EXISTS tokens_verificacion (

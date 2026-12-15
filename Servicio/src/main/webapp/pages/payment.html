@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Opciones de pago</title>
+    <link rel="stylesheet" href="../estilos.css?v=4">
+    <script src="../js/WSClient.js"></script>
+    <script type="module" src="../js/header.js?v=1"></script>
+    <script type="module" src="../js/payment.js?v=1"></script>
+    <script type="module" src="../js/footer.js"></script>
+</head>
+
+<body data-page-title="Opciones de pago">
+    <header data-shared-header></header>
+    <main>
+        <section id="PaymentOptions" class="payment-section" aria-labelledby="payment-title">
+            <div class="payment-shell">
+                <div class="payment-heading">
+                    <div>
+                        <h2 id="payment-title">Opciones de pago</h2>
+                        <p>Selecciona cómo te gustaría pagar.</p>
+                    </div>
+                    <a class="button-secondary payment-back" href="cart.html" data-app-route="cart">
+                        Volver al carrito
+                    </a>
+                </div>
+
+                <p id="checkout-total" class="checkout-total">Total a pagar: $0.00</p>
+
+                <div class="payment-methods" role="radiogroup" aria-label="Método de pago">
+                    <label class="payment-option">
+                        <input type="radio" name="payment-method" value="card" disabled>
+                        <span class="payment-option-copy">
+                            <strong>Tarjeta de crédito o débito</strong>
+                            <small>Pago con una tarjeta bancaria.</small>
+                        </span>
+                    </label>
+                    <label class="payment-option">
+                        <input type="radio" name="payment-method" value="transfer" disabled>
+                        <span class="payment-option-copy">
+                            <strong>Transferencia bancaria</strong>
+                            <small>Pago mediante transferencia bancaria.</small>
+                        </span>
+                    </label>
+                    <label class="payment-option">
+                        <input type="radio" name="payment-method" value="cash" disabled>
+                        <span class="payment-option-copy">
+                            <strong>Pago contra entrega</strong>
+                            <small>Paga en efectivo al recibir tu pedido.</small>
+                        </span>
+                    </label>
+                </div>
+
+                <p id="payment-message" class="payment-notice" role="status" aria-live="polite">
+                    La selección del método es solo visual por ahora. El sitio todavía no procesa pagos ni solicita
+                    datos financieros.
+                </p>
+            </div>
+        </section>
+    </main>
+    <footer data-shared-footer></footer>
+</body>
+
+</html>

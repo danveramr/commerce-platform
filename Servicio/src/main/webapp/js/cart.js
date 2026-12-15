@@ -1,5 +1,7 @@
 
-import { crearCliente, getElemento, escaparHTML } from "./config.js";
+import { appUrl, crearCliente, getElemento, escaparHTML } from "./config.js?v=5";
+import { redirectToLogin } from "./auth.js?v=5";
+import { sessionReady } from "./header.js?v=1";
 
 // Consultar el contenido del carrito.
 export function CarritoCompra() {
@@ -9,17 +11,23 @@ export function CarritoCompra() {
 
         const contenedor = getElemento("ShoppingCart_art");
         const totalCompra = getElemento("total_compra");
+        const proceedButton = getElemento("btnProcederPago");
+        proceedButton.disabled = true;
 
         if (code !== 200) {
+            if (code === 401) {
+                redirectToLogin();
+                return;
+            }
             alert(JSON.stringify(result));
-            totalCompra.textContent = "Total de compra: 0";
+            totalCompra.textContent = "Total de compra: $0.00";
             contenedor.innerHTML = "";
             return;
         }
 
         if (!Array.isArray(result) || result.length === 0) {
-            contenedor.innerHTML = "<p>El carrito está vacío.</p>";
-            totalCompra.textContent = "Total de compra: 0";
+            contenedor.innerHTML = '<p class="cart-empty">Tu carrito está vacío. Explora los artículos disponibles para empezar.</p>';
+            totalCompra.textContent = "Total de compra: $0.00";
             return;
         }
 
@@ -43,7 +51,7 @@ export function CarritoCompra() {
 
             const imagen = fotoValida
                 ? `data:image/jpeg;base64,${articulo.foto}`
-                : "svg/imgDefault.webp";
+                : appUrl("svg/imgDefault.webp");
 
             const tarjeta = document.createElement("div");
 
@@ -51,23 +59,20 @@ export function CarritoCompra() {
             tarjeta.dataset.articuloId = id;
 
             tarjeta.innerHTML = `
-                <div>
-                    <p>Nombre: ${nombre}</p>
+                <div class="cart-item-details">
+                    <h3>${nombre}</h3>
                     <p>Cantidad: ${cantidad}</p>
-                    <p>Precio: $${precio.toFixed(2)}</p>
-                    <p>Costo: $${costo.toFixed(2)}</p>
-
+                    <p>Precio unitario: $${precio.toFixed(2)}</p>
+                    <p class="cart-item-subtotal">Subtotal: $${costo.toFixed(2)}</p>
                     <button
                         type="button"
+                        class="button-danger"
                         data-action="eliminar"
                     >
                         Eliminar artículo
                     </button>
                 </div>
-
-                <div class="captura">
-                    <img src="${imagen}" alt="Imagen del artículo">
-                </div>
+                <img class="cart-item-image" src="${imagen}" alt="${nombre}">
             `;
 
             contenedor.appendChild(tarjeta);
@@ -75,6 +80,7 @@ export function CarritoCompra() {
 
         totalCompra.textContent =
             `Total de compra: $${precioTotal.toFixed(2)}`;
+        proceedButton.disabled = false;
     });
 }
 
@@ -88,6 +94,8 @@ export function eliminar(id) {
         if (code === 200) {
             alert("Artículo eliminado del carrito.");
             CarritoCompra();
+        } else if (code === 401) {
+            redirectToLogin();
         } else {
             alert(JSON.stringify(result));
         }
@@ -104,7 +112,10 @@ export function eliminarCarrito() {
 
             getElemento("ShoppingCart_art").innerHTML = "";
             getElemento("total_compra").textContent =
-                "Total de compra: 0";
+                "Total de compra: $0.00";
+            getElemento("btnProcederPago").disabled = true;
+        } else if (code === 401) {
+            redirectToLogin();
         } else {
             alert(JSON.stringify(result));
         }
@@ -127,3 +138,23 @@ export function inicializarCarrito() {
         }
     });
 }
+
+async function inicializarPaginaCarrito() {
+    const { user, error } = await sessionReady;
+    if (error) {
+        return;
+    }
+    if (!user) {
+        redirectToLogin();
+        return;
+    }
+
+    inicializarCarrito();
+    getElemento("btnEliminarCarrito").addEventListener("click", eliminarCarrito);
+    getElemento("btnProcederPago").addEventListener("click", () => {
+        window.location.assign(appUrl("pages/payment.html"));
+    });
+    CarritoCompra();
+}
+
+inicializarPaginaCarrito();

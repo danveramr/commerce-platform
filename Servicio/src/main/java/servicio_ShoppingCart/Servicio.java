@@ -24,9 +24,13 @@ import java.sql.*;
 import javax.sql.DataSource;
 import javax.naming.Context;
 import javax.naming.InitialContext;
+import javax.servlet.http.HttpServletRequest;
+import javax.servlet.http.HttpSession;
 
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
+import java.util.logging.Level;
+import java.util.logging.Logger;
 import com.google.gson.*;
 
 // la URL del servicio web es http://localhost:8080/Servicio/rest/ws
@@ -38,6 +42,11 @@ import com.google.gson.*;
 @Path("ws")
 public class Servicio
 {
+  private static final Logger LOGGER = Logger.getLogger(Servicio.class.getName());
+
+  @javax.ws.rs.core.Context
+  private HttpServletRequest request;
+
   static DataSource pool = null;
   static
   {		
@@ -60,6 +69,9 @@ public class Servicio
   @Produces(MediaType.APPLICATION_JSON)
   public Response alta(String json) throws Exception
   {
+    if (authenticatedUserId() == null)
+      return unauthorized();
+
     ParamAltaUsuario p = (ParamAltaUsuario) j.fromJson(json,ParamAltaUsuario.class);
     Usuario usuario = p.usuario;
 
@@ -201,63 +213,74 @@ public class Servicio
   @Produces(MediaType.APPLICATION_JSON)
   public Response comprar(String json) throws Exception
   {
+    Integer userId = authenticatedUserId();
+    if (userId == null)
+      return unauthorized();
+
     ParamAltaUsuario p = (ParamAltaUsuario) j.fromJson(json,ParamAltaUsuario.class);
+    if (p == null || p.usuario == null)
+      return Response.status(400).entity(j.toJson(new Error("Los datos del artículo no son válidos"))).build();
+
     Usuario usuario = p.usuario;
 
-    Connection conexion = pool.getConnection();
     if (usuario.cantidad == null || usuario.cantidad <= 0)
       return Response.status(400).entity(j.toJson(new Error("La cantidad debe ser mayor que cero"))).build();
 
-    try
+    try (Connection conexion = pool.getConnection())
     {
       conexion.setAutoCommit(false);
-      try (PreparedStatement consulta = conexion.prepareStatement(
-          "SELECT cantidad FROM articulos WHERE id_articulo = ? FOR UPDATE"))
+      try
       {
-        consulta.setInt(1, usuario.id);
-        try (ResultSet resultado = consulta.executeQuery())
+        try (PreparedStatement consulta = conexion.prepareStatement(
+            "SELECT cantidad FROM articulos WHERE id_articulo = ? FOR UPDATE"))
         {
-          if (!resultado.next())
+          consulta.setInt(1, usuario.id);
+          try (ResultSet resultado = consulta.executeQuery())
           {
-            conexion.rollback();
-            return Response.status(400).entity(j.toJson(new Error("Artículo no encontrado"))).build();
-          }
+            if (!resultado.next())
+            {
+              conexion.rollback();
+              return Response.status(400).entity(j.toJson(new Error("Artículo no encontrado"))).build();
+            }
 
-          if (usuario.cantidad > resultado.getInt(1))
-          {
-            conexion.rollback();
-            return Response.status(400).entity(j.toJson(new Error("No hay suficientes artículos"))).build();
+            if (usuario.cantidad > resultado.getInt(1))
+            {
+              conexion.rollback();
+              return Response.status(400).entity(j.toJson(new Error("No hay suficientes artículos"))).build();
+            }
           }
         }
-      }
 
-      try (PreparedStatement actualizaCarrito = conexion.prepareStatement(
-               "INSERT INTO carrito_compra(id_articulo,cantidad) VALUES (?,?) " +
-               "ON DUPLICATE KEY UPDATE cantidad = cantidad + VALUES(cantidad)");
-           PreparedStatement actualizaInventario = conexion.prepareStatement(
-               "UPDATE articulos SET cantidad = cantidad - ? WHERE id_articulo = ?"))
+        int cartId = getOrCreateCartId(conexion, userId);
+        try (PreparedStatement actualizaCarrito = conexion.prepareStatement(
+                 "INSERT INTO carrito_compra(id_carrito,id_articulo,cantidad) VALUES (?,?,?) " +
+                 "ON DUPLICATE KEY UPDATE cantidad = cantidad + VALUES(cantidad)");
+             PreparedStatement actualizaInventario = conexion.prepareStatement(
+                 "UPDATE articulos SET cantidad = cantidad - ? WHERE id_articulo = ?"))
+        {
+          actualizaCarrito.setInt(1, cartId);
+          actualizaCarrito.setInt(2, usuario.id);
+          actualizaCarrito.setInt(3, usuario.cantidad);
+          actualizaCarrito.executeUpdate();
+
+          actualizaInventario.setInt(1, usuario.cantidad);
+          actualizaInventario.setInt(2, usuario.id);
+          actualizaInventario.executeUpdate();
+        }
+
+        conexion.commit();
+        return Response.ok().build();
+      }
+      catch (SQLException e)
       {
-        actualizaCarrito.setInt(1, usuario.id);
-        actualizaCarrito.setInt(2, usuario.cantidad);
-        actualizaCarrito.executeUpdate();
-
-        actualizaInventario.setInt(1, usuario.cantidad);
-        actualizaInventario.setInt(2, usuario.id);
-        actualizaInventario.executeUpdate();
+        conexion.rollback();
+        LOGGER.log(Level.SEVERE, "No se pudo agregar el artículo al carrito del usuario.", e);
+        return Response.status(500).entity(j.toJson(new Error("No se pudo agregar el artículo al carrito"))).build();
       }
-
-      conexion.commit();
-      return Response.ok().build();
-    }
-    catch (Exception e)
-    {
-      conexion.rollback();
-      return Response.status(400).entity(j.toJson(new Error(e.getMessage()))).build();
-    }
-    finally
-    {
-      conexion.setAutoCommit(true);
-      conexion.close();
+      finally
+      {
+        conexion.setAutoCommit(true);
+      }
     }
   }
 
@@ -267,46 +290,48 @@ public class Servicio
   @Produces(MediaType.APPLICATION_JSON)
   public Response CarritoCompra(String json) throws Exception
   {
-      //ParamConsultaUsuario p = (ParamConsultaUsuario) j.fromJson(json, ParamConsultaUsuario.class);
-      //String email = p.email;
+    Integer userId = authenticatedUserId();
+    if (userId == null)
+      return unauthorized();
 
-      Connection conexion = pool.getConnection();
+    try (Connection conexion = pool.getConnection())
+    {
+      Integer cartId = findCartId(conexion, userId);
+      if (cartId == null)
+        return Response.ok("[]", MediaType.APPLICATION_JSON).build();
 
-      try {
-        PreparedStatement stmt_1 = conexion.prepareStatement(
-            "SELECT a.id_articulo, a.nombre, a.precio, b.foto, c.cantidad " +
-            "FROM carrito_compra c " +
-            "LEFT JOIN articulos a ON c.id_articulo = a.id_articulo " +
-            "LEFT JOIN fotos_articulos b ON a.id_articulo = b.id_articulo");        
-
-          ResultSet rs = stmt_1.executeQuery();
-          try {
-              List<Usuario> usuarios = new ArrayList<>();  // Lista para almacenar los resultados
-
-              while (rs.next()) {  // Recorre todas las filas
-                  Usuario r = new Usuario();
-                  r.id = rs.getInt(1);
-                  r.nombre = rs.getString(2);
-                  r.precio = rs.getBigDecimal(3);
-                  r.foto = rs.getBytes(4);
-                  r.cantidad = rs.getInt(5);
-                  usuarios.add(r);  // Agrega el objeto Usuario a la lista
-              }
-
-              if (usuarios.isEmpty()) {
-                  return Response.status(400).entity(j.toJson(new Error("No se encontraron resultados"))).build();
-              }
-              
-              return Response.ok().entity(j.toJson(usuarios)).build();  // Devuelve la lista de resultados
-
-          } finally {
-              rs.close();
+      try (PreparedStatement query = conexion.prepareStatement(
+          "SELECT a.id_articulo, a.nombre, a.precio, b.foto, c.cantidad " +
+          "FROM carrito_compra c " +
+          "JOIN articulos a ON c.id_articulo = a.id_articulo " +
+          "LEFT JOIN fotos_articulos b ON a.id_articulo = b.id_articulo " +
+          "WHERE c.id_carrito = ?"))
+      {
+        query.setInt(1, cartId);
+        try (ResultSet resultado = query.executeQuery())
+        {
+          List<Usuario> articulos = new ArrayList<Usuario>();
+          while (resultado.next())
+          {
+            Usuario articulo = new Usuario();
+            articulo.id = resultado.getInt(1);
+            articulo.nombre = resultado.getString(2);
+            articulo.precio = resultado.getBigDecimal(3);
+            articulo.foto = resultado.getBytes(4);
+            articulo.cantidad = resultado.getInt(5);
+            articulos.add(articulo);
           }
-      } catch (Exception e) {
-          return Response.status(400).entity(j.toJson(new Error(e.getMessage()))).build();
-      } finally {
-          conexion.close();
+          return Response.ok(j.toJson(articulos), MediaType.APPLICATION_JSON).build();
+        }
       }
+    }
+    catch (SQLException e)
+    {
+      LOGGER.log(Level.SEVERE, "No se pudo consultar el carrito del usuario.", e);
+      return Response.status(500)
+          .entity(j.toJson(new Error("No se pudo consultar el carrito")))
+          .build();
+    }
   }
 
   @POST
@@ -315,51 +340,76 @@ public class Servicio
   @Produces(MediaType.APPLICATION_JSON)
   public Response eliminar(String json) throws Exception
   {
-      ParamAltaUsuario p = (ParamAltaUsuario) j.fromJson(json,ParamAltaUsuario.class);
-      Usuario usuario = p.usuario;
+    Integer userId = authenticatedUserId();
+    if (userId == null)
+      return unauthorized();
 
-      Connection conexion = pool.getConnection();
+    ParamAltaUsuario p = (ParamAltaUsuario) j.fromJson(json, ParamAltaUsuario.class);
+    if (p == null || p.usuario == null)
+      return Response.status(400).entity(j.toJson(new Error("Los datos del artículo no son válidos"))).build();
 
-      try {
-        // Preparar las consultas
-        PreparedStatement stmt_1 = conexion.prepareStatement("SELECT cantidad FROM carrito_compra WHERE id_articulo = ?");
-        stmt_1.setInt(1, usuario.id);
-        ResultSet rs = stmt_1.executeQuery();
-        int cantidad;
-
-        if(rs.next()){
-          cantidad = rs.getInt(1);
-          // Iniciar la transacción
-          conexion.setAutoCommit(false);
-
-          PreparedStatement stmt_2 = conexion.prepareStatement("UPDATE articulos SET cantidad = cantidad + ? WHERE id_articulo = ?");
-          
-          
-          stmt_2.setInt(1, cantidad);
-          stmt_2.setInt(2, usuario.id); 
-      
-          PreparedStatement stmt_3 = conexion.prepareStatement("DELETE FROM carrito_compra WHERE id_articulo = ?");
-          stmt_3.setInt(1, usuario.id); 
-      
-          // Ejecutar las consultas
-          stmt_2.executeUpdate();
-          stmt_3.executeUpdate();
-                
-          // Confirmar la transacción
-          conexion.commit();
-          return Response.ok().build();
-        } else {
-          return Response.status(400).entity(j.toJson(new Error("Artículo no encontrado"))).build();
-
+    try (Connection conexion = pool.getConnection())
+    {
+      conexion.setAutoCommit(false);
+      try
+      {
+        Integer cartId = findCartId(conexion, userId);
+        if (cartId == null)
+        {
+          conexion.rollback();
+          return Response.status(404)
+              .entity(j.toJson(new Error("El artículo no está en tu carrito")))
+              .build();
         }
-    } catch (Exception e) {
-        // Si ocurre un error, revertir la transacción
+
+        int cantidad;
+        try (PreparedStatement query = conexion.prepareStatement(
+            "SELECT cantidad FROM carrito_compra WHERE id_carrito = ? AND id_articulo = ? FOR UPDATE"))
+        {
+          query.setInt(1, cartId);
+          query.setInt(2, p.usuario.id);
+          try (ResultSet resultado = query.executeQuery())
+          {
+            if (!resultado.next())
+            {
+              conexion.rollback();
+              return Response.status(404)
+                  .entity(j.toJson(new Error("El artículo no está en tu carrito")))
+                  .build();
+            }
+            cantidad = resultado.getInt(1);
+          }
+        }
+
+        try (PreparedStatement updateStock = conexion.prepareStatement(
+                 "UPDATE articulos SET cantidad = cantidad + ? WHERE id_articulo = ?");
+             PreparedStatement deleteItem = conexion.prepareStatement(
+                 "DELETE FROM carrito_compra WHERE id_carrito = ? AND id_articulo = ?"))
+        {
+          updateStock.setInt(1, cantidad);
+          updateStock.setInt(2, p.usuario.id);
+          updateStock.executeUpdate();
+          deleteItem.setInt(1, cartId);
+          deleteItem.setInt(2, p.usuario.id);
+          deleteItem.executeUpdate();
+        }
+
+        conexion.commit();
+        return Response.ok().build();
+      }
+      catch (SQLException e)
+      {
         conexion.rollback();
-        return Response.status(400).entity(j.toJson(new Error(e.getMessage()))).build();
-    } finally {
-        // Restablecer el autoCommit y cerrar la conexión
+        LOGGER.log(Level.SEVERE, "No se pudo eliminar un artículo del carrito del usuario.", e);
+        return Response.status(500)
+            .entity(j.toJson(new Error("No se pudo eliminar el artículo del carrito")))
+            .build();
+      }
+      finally
+      {
         conexion.setAutoCommit(true);
-    }      
+      }
+    }
   }
 
   @POST
@@ -368,45 +418,109 @@ public class Servicio
   @Produces(MediaType.APPLICATION_JSON)
   public Response eliminarCarrito(String json) throws Exception
   {
-      Connection conexion = pool.getConnection();
+    Integer userId = authenticatedUserId();
+    if (userId == null)
+      return unauthorized();
 
-      try {
-          // Preparar las consultas
-          PreparedStatement stmt_1 = conexion.prepareStatement("SELECT * FROM carrito_compra");
-          
-          ResultSet rs = stmt_1.executeQuery();
+    try (Connection conexion = pool.getConnection())
+    {
+      conexion.setAutoCommit(false);
+      try
+      {
+        Integer cartId = findCartId(conexion, userId);
+        if (cartId == null)
+        {
+          conexion.commit();
+          return Response.ok().build();
+        }
 
-          int id;
-          int cantidad;
-
-          // Iniciar la transacción
-          conexion.setAutoCommit(false);
-
-          PreparedStatement stmt_2 = conexion.prepareStatement("UPDATE articulos SET cantidad = cantidad + ? WHERE id_articulo = ?");
-
-          while (rs.next()) {  // Recorre todas las filas
-              id = rs.getInt("id_articulo");
-              cantidad = rs.getInt("cantidad");
-              stmt_2.setInt(1, cantidad);
-              stmt_2.setInt(2, id); 
-              stmt_2.executeUpdate();
+        List<int[]> items = new ArrayList<int[]>();
+        try (PreparedStatement query = conexion.prepareStatement(
+            "SELECT id_articulo, cantidad FROM carrito_compra WHERE id_carrito = ? FOR UPDATE"))
+        {
+          query.setInt(1, cartId);
+          try (ResultSet resultado = query.executeQuery())
+          {
+            while (resultado.next())
+              items.add(new int[] { resultado.getInt(1), resultado.getInt(2) });
           }
+        }
 
-          PreparedStatement stmt_3 = conexion.prepareStatement("DELETE FROM carrito_compra");
-          stmt_3.executeUpdate();
+        try (PreparedStatement updateStock = conexion.prepareStatement(
+            "UPDATE articulos SET cantidad = cantidad + ? WHERE id_articulo = ?");
+             PreparedStatement deleteCart = conexion.prepareStatement(
+            "DELETE FROM carrito_compra WHERE id_carrito = ?"))
+        {
+          for (int[] item : items)
+          {
+            updateStock.setInt(1, item[1]);
+            updateStock.setInt(2, item[0]);
+            updateStock.addBatch();
+          }
+          updateStock.executeBatch();
+          deleteCart.setInt(1, cartId);
+          deleteCart.executeUpdate();
+        }
 
-            // Confirmar la transacción
-            conexion.commit();
-            return Response.ok().build();
-      } catch (Exception e) {
-          // Si ocurre un error, revertir la transacción
-          conexion.rollback();
-          return Response.status(400).entity(j.toJson(new Error(e.getMessage()))).build();
-      } finally {
-          // Restablecer el autoCommit y cerrar la conexión
-          conexion.setAutoCommit(true);
+        conexion.commit();
+        return Response.ok().build();
       }
+      catch (SQLException e)
+      {
+        conexion.rollback();
+        LOGGER.log(Level.SEVERE, "No se pudo vaciar el carrito del usuario.", e);
+        return Response.status(500)
+            .entity(j.toJson(new Error("No se pudo vaciar el carrito")))
+            .build();
+      }
+      finally
+      {
+        conexion.setAutoCommit(true);
+      }
+    }
+  }
 
+  private Integer authenticatedUserId()
+  {
+    return AuthSession.userId(request);
+  }
+
+  private Response unauthorized()
+  {
+    return Response.status(Response.Status.UNAUTHORIZED)
+        .type(MediaType.APPLICATION_JSON)
+        .entity(j.toJson(new Error("Debes iniciar sesión para realizar esta acción.")))
+        .build();
+  }
+
+  private Integer findCartId(Connection connection, int userId) throws SQLException
+  {
+    try (PreparedStatement query = connection.prepareStatement(
+        "SELECT id_carrito FROM carritos WHERE usuario_id = ?"))
+    {
+      query.setInt(1, userId);
+      try (ResultSet result = query.executeQuery())
+      {
+        return result.next() ? result.getInt(1) : null;
+      }
+    }
+  }
+
+  private int getOrCreateCartId(Connection connection, int userId) throws SQLException
+  {
+    try (PreparedStatement insert = connection.prepareStatement(
+        "INSERT INTO carritos (usuario_id) VALUES (?) " +
+        "ON DUPLICATE KEY UPDATE usuario_id = ?"))
+    {
+      insert.setInt(1, userId);
+      insert.setInt(2, userId);
+      insert.executeUpdate();
+    }
+
+    Integer cartId = findCartId(connection, userId);
+    if (cartId == null)
+      throw new SQLException("No se pudo obtener el carrito del usuario.");
+    return cartId;
   }
 }
 

@@ -4,105 +4,35 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <script src="js/WSClient.js"></script>
-    <script type="module" src="js/index.js"></script>
     <title>ShoppingCart</title>
-    <link rel="stylesheet" type="text/css" href="estilos.css">
+    <link rel="stylesheet" href="estilos.css?v=4">
+    <script type="module" src="js/header.js?v=1"></script>
+    <script type="module" src="js/footer.js"></script>
 </head>
 
-<body>
-    <header>
-        <div class="cabecera">
-            <div id="titulo" class="titulo">
-                <h1>Inicio</h1>
-            </div>
-            <div id="menu" class="menu" style="display: grid;">
-                <button id="btnCaptura" type="button">Captura de artículo</button>
-                <button id="btnCompra" type="button">Compra de artículos</button>
-                <a id="login-link" class="menu-login" href="pages/login.html">Iniciar sesión</a>
-                <span id="auth-user" hidden></span>
-                <button id="btnLogout" type="button" hidden>Cerrar sesión</button>
-            </div>
-        </div>
-        <p id="auth-message" class="auth-message" role="status" aria-live="polite"></p>
-
-    </header>
-    <main>
-        <div id="CapturaArticulo" class="captura" style="display: none;">
-            <div id="alta_articulo" class="formulario">
-                <div class="centrar">
-                    <!--<h2>Captura de artículos</h2><br>-->
-                    <!--<form action="" method="post">-->
-                    <div>
-                        <label for="nombre_articulo">Nombre del artículo</label>
-                        <label for="descripcion_articulo">Descripción</label>
-                        <label for="precio_articulo">Precio</label>
-                        <label for="cantidad_articulo">Artículos en existencia</label>
-                        <label for="imagen_articulo">Imagen</label>
-                    </div>
-                    <!--</form>-->
-                </div>
-                <div class="centrar">
-                    <input id="nombre_articulo" placeholder="Ingresa un nombre" type="text"><br>
-                    <input id="descripcion_articulo" placeholder="Descripción del artículo" type="text"><br>
-                    <input id="precio_articulo" type="number" step="0.01" min="0" placeholder="Precio (MXN)"
-                        type="text"><br>
-                    <input id="cantidad_articulo" placeholder="No. de artículos" type="text"><br>
-                    <input id="imagen_articulo" type="file" accept="image/*" /><br>
-                    <!--<input id="imagen_articulo" type="file" accept="image/*"><br>-->
-                    <button id="btnAlta" type="button">Capturar</button>
-                </div>
-            </div>
-            <div id="imagenContainer" class="img">
-                <!-- Aquí se desplgará la imagen seleccionada -->
-                <img id="alta_imagen" src="svg/imgDefault.webp" alt="">
-            </div>
-
-        </div>
-
-        <div id="CompraArticulo" style="display: none;">
-            <div class="compra">
-                <div class="carrito">
-                    <div style="display: grid; ">
-                        <h2>Busca un artículo</h2>
-                        <div style="display: flex; margin: 2vw 0 0 20vw;">
-                            <input id="consulta_articulo" type="text" placeholder="Buscar artículo..."
-                                style="height: 6vw;">
-                            <button id="btnConsulta" type="button" class="btn-buscar">⌕</button>
-                        </div>
-                    </div>
-                    <div>
-                        <button id="btnCarrito" type="button">Carrito de compra</button>
-
-
-                    </div>
-                </div>
-                <div id="resultado_articulos">
-                    <div>
-                        <!--<p id="resultado_nombre">Nombre: </p>
-                        <p id="resultado_descripcion">Descripción:</p>
-                        <p id="resultado_precio">Precio:</p>
-                        <p id="resultado_cantidad">Cantidad:</p>-->
-                    </div>
-
-                </div>
-            </div>
-        </div>
-        <div id="ShoppingCart" style="display: none;">
-            <div style="text-align: center;">
-                <h2>Articulos en el Carrito</h2>
-                <button id="btnEliminarCarrito" type="button">Eliminar Carrito</button>
-                <button id="btnSeguirComprando" type="button">Seguir Comprando</button>
-                <p id="total_compra">Total de compra: 0</p>
-            </div>
-            <div id="ShoppingCart_art">
-                <!--Aquí se desplegarán todos los artículos de la tabla carrito_compra-->
-            </div>
-        </div>
+<body data-page-title="Inicio">
+    <header data-shared-header></header>
+    <main class="home-main">
+        <section class="home-hero">
+            <p class="home-eyebrow">DIPAC · ShoppingCart</p>
+            <h2>Encuentra lo que necesitas</h2>
+            <p>Explora nuestro catálogo y administra tus compras desde un solo lugar.</p>
+            <a class="btn-buscar home-primary-action" href="pages/productos.html" data-app-route="products">
+                Explorar productos
+            </a>
+        </section>
+        <section class="home-shortcuts" aria-label="Accesos rápidos">
+            <a class="home-shortcut" href="pages/productos.html" data-app-route="products">
+                <h3>Catálogo</h3>
+                <p>Busca artículos y consulta su disponibilidad.</p>
+            </a>
+            <a class="home-shortcut" href="pages/cart.html" data-app-route="cart">
+                <h3>Mi carrito</h3>
+                <p>Revisa los artículos guardados en tu cuenta.</p>
+            </a>
+        </section>
     </main>
-
     <footer data-shared-footer></footer>
-    <script type="module" src="js/footer.js"></script>
 </body>
 
 </html>

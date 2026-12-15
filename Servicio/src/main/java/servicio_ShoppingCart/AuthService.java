@@ -29,13 +29,12 @@ import javax.servlet.http.HttpSession;
 
 import com.google.gson.Gson;
 import com.google.gson.JsonParseException;
-import com.resend.ResendException;
+import com.resend.core.exception.ResendException;
 import org.mindrot.jbcrypt.BCrypt;
 
 @Path("auth")
 @Produces(MediaType.APPLICATION_JSON)
-public class AuthService
-{
+public class AuthService {
   private static final Logger LOGGER = Logger.getLogger(AuthService.class.getName());
   private static final Gson JSON = new Gson();
   private static final SecureRandom RANDOM = new SecureRandom();
@@ -43,8 +42,7 @@ public class AuthService
   private static final int MAX_CODES_PER_HOUR = 5;
   private static final String VERIFICATION_TABLE = "tokens_verificacion";
   private static final String RECOVERY_TABLE = "tokens_recuperacion";
-  private static final String DUMMY_PASSWORD_HASH =
-      BCrypt.hashpw("timing-only-password", BCrypt.gensalt(12));
+  private static final String DUMMY_PASSWORD_HASH = BCrypt.hashpw("timing-only-password", BCrypt.gensalt(12));
   private static final DataSource POOL = findDataSource();
 
   @Context
@@ -53,15 +51,11 @@ public class AuthService
   @POST
   @Path("register")
   @Consumes(MediaType.APPLICATION_JSON)
-  public Response register(String body)
-  {
+  public Response register(String body) {
     RegisterRequest input;
-    try
-    {
+    try {
       input = parse(body, RegisterRequest.class);
-    }
-    catch (IllegalArgumentException e)
-    {
+    } catch (IllegalArgumentException e) {
       return error(400, "Revisa los datos del registro.");
     }
 
@@ -76,36 +70,30 @@ public class AuthService
           ? "Ingresa nombre, apellido y un correo válido."
           : passwordError);
 
-    try
-    {
+    try {
       AuthEmailService.ensureConfigured();
       tokenPepper();
 
       int userId;
       String code;
-      try (Connection connection = openConnection())
-      {
+      try (Connection connection = openConnection()) {
         connection.setAutoCommit(false);
-        try
-        {
-          if (findUserId(connection, input.correo) != null)
-          {
+        try {
+          if (findUserId(connection, input.correo) != null) {
             connection.rollback();
             return message(202, "Si el correo puede registrarse, recibirás un código de verificación.");
           }
 
           try (PreparedStatement insert = connection.prepareStatement(
               "INSERT INTO usuarios (nombre, apellido, correo, `password`) VALUES (?, ?, ?, ?)",
-              Statement.RETURN_GENERATED_KEYS))
-          {
+              Statement.RETURN_GENERATED_KEYS)) {
             insert.setString(1, input.nombre);
             insert.setString(2, input.apellido);
             insert.setString(3, input.correo);
             insert.setString(4, BCrypt.hashpw(input.password, BCrypt.gensalt(12)));
             insert.executeUpdate();
 
-            try (ResultSet keys = insert.getGeneratedKeys())
-            {
+            try (ResultSet keys = insert.getGeneratedKeys()) {
               if (!keys.next())
                 throw new SQLException("No se obtuvo el identificador de usuario.");
               userId = keys.getInt(1);
@@ -114,42 +102,29 @@ public class AuthService
 
           code = createCode(connection, VERIFICATION_TABLE, userId, 10, "verification");
           connection.commit();
-        }
-        catch (SQLException | RateLimitException | IllegalStateException | IllegalArgumentException e)
-        {
+        } catch (SQLException | RateLimitException | IllegalStateException | IllegalArgumentException e) {
           connection.rollback();
           throw e;
         }
       }
 
-      try
-      {
+      try {
         AuthEmailService.sendVerification(input.correo, input.nombre, code);
-      }
-      catch (ResendException e)
-      {
+      } catch (ResendException e) {
         LOGGER.log(Level.SEVERE, "No se pudo enviar el correo de verificación.", e);
         return error(503, "La cuenta se creó, pero no se pudo enviar el correo. Intenta reenviar el código.");
-      }
-      catch (RuntimeException e)
-      {
+      } catch (RuntimeException e) {
         LOGGER.log(Level.SEVERE, "Falló la conexión con Resend al enviar la verificación.", e);
         return error(503, "La cuenta se creó, pero no se pudo enviar el correo. Intenta reenviar el código.");
       }
 
       return message(202, "Cuenta creada. Revisa tu correo para obtener el código de verificación.");
-    }
-    catch (RateLimitException e)
-    {
+    } catch (RateLimitException e) {
       return error(429, e.getMessage());
-    }
-    catch (IllegalStateException e)
-    {
+    } catch (IllegalStateException e) {
       LOGGER.log(Level.SEVERE, "Configuración incompleta del servicio de autenticación.", e);
       return error(503, "El correo no está configurado. Contacta al administrador.");
-    }
-    catch (SQLException e)
-    {
+    } catch (SQLException e) {
       LOGGER.log(Level.SEVERE, "Error al registrar una cuenta.", e);
       return error(500, "No se pudo completar el registro.");
     }
@@ -158,15 +133,11 @@ public class AuthService
   @POST
   @Path("verify-email")
   @Consumes(MediaType.APPLICATION_JSON)
-  public Response verifyEmail(String body)
-  {
+  public Response verifyEmail(String body) {
     VerificationRequest input;
-    try
-    {
+    try {
       input = parse(body, VerificationRequest.class);
-    }
-    catch (IllegalArgumentException e)
-    {
+    } catch (IllegalArgumentException e) {
       return error(400, "Ingresa el correo y el código de verificación.");
     }
 
@@ -174,24 +145,18 @@ public class AuthService
     if (!validEmail(input.correo) || !validCode(input.codigo))
       return error(400, "El código no es válido o ya venció.");
 
-    try
-    {
+    try {
       tokenPepper();
-    }
-    catch (IllegalStateException e)
-    {
+    } catch (IllegalStateException e) {
       LOGGER.log(Level.SEVERE, "Falta configurar AUTH_TOKEN_PEPPER.", e);
       return error(503, "El servicio de verificación no está configurado.");
     }
 
-    try (Connection connection = openConnection())
-    {
+    try (Connection connection = openConnection()) {
       connection.setAutoCommit(false);
-      try
-      {
+      try {
         Integer userId = findUserId(connection, input.correo);
-        if (userId == null)
-        {
+        if (userId == null) {
           connection.commit();
           return error(400, "El código no es válido o ya venció.");
         }
@@ -203,15 +168,11 @@ public class AuthService
           return error(400, "El código no es válido o ya venció.");
 
         return message(200, "Correo verificado. Ya puedes iniciar sesión.");
-      }
-      catch (SQLException | RateLimitException | IllegalStateException | IllegalArgumentException e)
-      {
+      } catch (SQLException | RateLimitException | IllegalStateException | IllegalArgumentException e) {
         connection.rollback();
         throw e;
       }
-    }
-    catch (SQLException e)
-    {
+    } catch (SQLException e) {
       LOGGER.log(Level.SEVERE, "Error al verificar el correo.", e);
       return error(500, "No se pudo verificar el correo.");
     }
@@ -220,15 +181,11 @@ public class AuthService
   @POST
   @Path("resend-verification")
   @Consumes(MediaType.APPLICATION_JSON)
-  public Response resendVerification(String body)
-  {
+  public Response resendVerification(String body) {
     EmailRequest input;
-    try
-    {
+    try {
       input = parse(body, EmailRequest.class);
-    }
-    catch (IllegalArgumentException e)
-    {
+    } catch (IllegalArgumentException e) {
       return error(400, "Ingresa un correo válido.");
     }
 
@@ -236,61 +193,43 @@ public class AuthService
     if (!validEmail(input.correo))
       return error(400, "Ingresa un correo válido.");
 
-    try
-    {
+    try {
       AuthEmailService.ensureConfigured();
       tokenPepper();
 
       String code = null;
       String name = null;
-      try (Connection connection = openConnection())
-      {
+      try (Connection connection = openConnection()) {
         connection.setAutoCommit(false);
-        try
-        {
+        try {
           UserRecord user = findUnverifiedUser(connection, input.correo);
-          if (user != null)
-          {
+          if (user != null) {
             code = createCode(connection, VERIFICATION_TABLE, user.id, 10, "verification");
             name = user.nombre;
           }
           connection.commit();
-        }
-        catch (SQLException | RateLimitException | IllegalStateException | IllegalArgumentException e)
-        {
+        } catch (SQLException | RateLimitException | IllegalStateException | IllegalArgumentException e) {
           connection.rollback();
           throw e;
         }
       }
 
-      if (code != null)
-      {
-        try
-        {
+      if (code != null) {
+        try {
           AuthEmailService.sendVerification(input.correo, name, code);
-        }
-        catch (ResendException e)
-        {
+        } catch (ResendException e) {
           LOGGER.log(Level.SEVERE, "No se pudo reenviar el correo de verificación.", e);
-        }
-        catch (RuntimeException e)
-        {
+        } catch (RuntimeException e) {
           LOGGER.log(Level.SEVERE, "Falló la conexión con Resend al reenviar la verificación.", e);
         }
       }
       return message(202, "Si la cuenta existe y necesita verificación, enviaremos un nuevo código.");
-    }
-    catch (RateLimitException e)
-    {
+    } catch (RateLimitException e) {
       return message(202, "Si la cuenta existe y necesita verificación, enviaremos un nuevo código.");
-    }
-    catch (IllegalStateException e)
-    {
+    } catch (IllegalStateException e) {
       LOGGER.log(Level.SEVERE, "Configuración incompleta del servicio de autenticación.", e);
       return error(503, "El correo no está configurado. Contacta al administrador.");
-    }
-    catch (SQLException e)
-    {
+    } catch (SQLException e) {
       LOGGER.log(Level.SEVERE, "Error al reenviar el código de verificación.", e);
       return error(500, "No se pudo procesar la solicitud.");
     }
@@ -299,15 +238,11 @@ public class AuthService
   @POST
   @Path("login")
   @Consumes(MediaType.APPLICATION_JSON)
-  public Response login(String body)
-  {
+  public Response login(String body) {
     LoginRequest input;
-    try
-    {
+    try {
       input = parse(body, LoginRequest.class);
-    }
-    catch (IllegalArgumentException e)
-    {
+    } catch (IllegalArgumentException e) {
       return error(400, "Ingresa correo y contraseña.");
     }
 
@@ -316,17 +251,14 @@ public class AuthService
       return error(400, "Ingresa un correo y contraseña válidos.");
 
     try (Connection connection = openConnection();
-         PreparedStatement query = connection.prepareStatement(
-             "SELECT u.id, u.nombre, u.apellido, u.correo, u.`password`, " +
-             "EXISTS (SELECT 1 FROM tokens_verificacion v " +
-             "WHERE v.usuario_id = u.id AND v.fecha_uso IS NOT NULL) AS verificado " +
-             "FROM usuarios u WHERE u.correo = ?"))
-    {
+        PreparedStatement query = connection.prepareStatement(
+            "SELECT u.id, u.nombre, u.apellido, u.correo, u.`password`, " +
+                "EXISTS (SELECT 1 FROM tokens_verificacion v " +
+                "WHERE v.usuario_id = u.id AND v.fecha_uso IS NOT NULL) AS verificado " +
+                "FROM usuarios u WHERE u.correo = ?")) {
       query.setString(1, input.correo);
-      try (ResultSet result = query.executeQuery())
-      {
-        if (!result.next())
-        {
+      try (ResultSet result = query.executeQuery()) {
+        if (!result.next()) {
           BCrypt.checkpw(input.password, DUMMY_PASSWORD_HASH);
           return error(401, "Correo, contraseña o verificación no válidos.");
         }
@@ -341,13 +273,7 @@ public class AuthService
         String lastName = result.getString("apellido");
         String email = result.getString("correo");
 
-        HttpSession previousSession = request.getSession(false);
-        if (previousSession != null)
-          previousSession.invalidate();
-
-        HttpSession session = request.getSession(true);
-        session.setMaxInactiveInterval(30 * 60);
-        session.setAttribute("authenticatedUserId", userId);
+        AuthSession.start(request, userId);
 
         Map<String, Object> user = new LinkedHashMap<String, Object>();
         user.put("id", userId);
@@ -359,14 +285,10 @@ public class AuthService
         response.put("usuario", user);
         return json(200, response);
       }
-    }
-    catch (SQLException e)
-    {
+    } catch (SQLException e) {
       LOGGER.log(Level.SEVERE, "Error al iniciar sesión.", e);
       return error(500, "No se pudo iniciar sesión.");
-    }
-    catch (IllegalArgumentException e)
-    {
+    } catch (IllegalArgumentException e) {
       LOGGER.log(Level.SEVERE, "No se pudo validar la contraseña almacenada.", e);
       return error(500, "No se pudo iniciar sesión.");
     }
@@ -374,26 +296,20 @@ public class AuthService
 
   @GET
   @Path("session")
-  public Response session()
-  {
-    HttpSession session = request.getSession(false);
-    if (session == null)
-      return error(401, "No hay una sesión activa.");
-
-    Object userId = session.getAttribute("authenticatedUserId");
-    if (!(userId instanceof Integer))
+  public Response session() {
+    Integer userId = AuthSession.userId(request);
+    if (userId == null)
       return error(401, "No hay una sesión activa.");
 
     try (Connection connection = openConnection();
-         PreparedStatement query = connection.prepareStatement(
-             "SELECT id, nombre, apellido, correo FROM usuarios WHERE id = ?"))
-    {
-      query.setInt(1, (Integer) userId);
-      try (ResultSet result = query.executeQuery())
-      {
-        if (!result.next())
-        {
-          session.invalidate();
+        PreparedStatement query = connection.prepareStatement(
+            "SELECT id, nombre, apellido, correo FROM usuarios WHERE id = ?")) {
+      query.setInt(1, userId);
+      try (ResultSet result = query.executeQuery()) {
+        if (!result.next()) {
+          HttpSession session = request.getSession(false);
+          if (session != null)
+            session.invalidate();
           return error(401, "No hay una sesión activa.");
         }
 
@@ -406,9 +322,7 @@ public class AuthService
         response.put("usuario", user);
         return json(200, response);
       }
-    }
-    catch (SQLException e)
-    {
+    } catch (SQLException e) {
       LOGGER.log(Level.SEVERE, "Error al consultar la sesión.", e);
       return error(500, "No se pudo consultar la sesión.");
     }
@@ -417,8 +331,7 @@ public class AuthService
   @POST
   @Path("logout")
   @Consumes(MediaType.APPLICATION_JSON)
-  public Response logout()
-  {
+  public Response logout() {
     HttpSession session = request.getSession(false);
     if (session != null)
       session.invalidate();
@@ -428,15 +341,11 @@ public class AuthService
   @POST
   @Path("forgot-password")
   @Consumes(MediaType.APPLICATION_JSON)
-  public Response forgotPassword(String body)
-  {
+  public Response forgotPassword(String body) {
     EmailRequest input;
-    try
-    {
+    try {
       input = parse(body, EmailRequest.class);
-    }
-    catch (IllegalArgumentException e)
-    {
+    } catch (IllegalArgumentException e) {
       return error(400, "Ingresa un correo válido.");
     }
 
@@ -444,57 +353,40 @@ public class AuthService
     if (!validEmail(input.correo))
       return error(400, "Ingresa un correo válido.");
 
-    try
-    {
+    try {
       AuthEmailService.ensureConfigured();
       tokenPepper();
 
       String code = null;
-      try (Connection connection = openConnection())
-      {
+      try (Connection connection = openConnection()) {
         connection.setAutoCommit(false);
-        try
-        {
+        try {
           Integer userId = findVerifiedUserId(connection, input.correo);
           if (userId != null)
             code = createCode(connection, RECOVERY_TABLE, userId, 15, "recovery");
           connection.commit();
-        }
-        catch (SQLException | RateLimitException | IllegalStateException | IllegalArgumentException e)
-        {
+        } catch (SQLException | RateLimitException | IllegalStateException | IllegalArgumentException e) {
           connection.rollback();
           throw e;
         }
       }
 
-      if (code != null)
-      {
-        try
-        {
+      if (code != null) {
+        try {
           AuthEmailService.sendRecovery(input.correo, code);
-        }
-        catch (ResendException e)
-        {
+        } catch (ResendException e) {
           LOGGER.log(Level.SEVERE, "No se pudo enviar el correo de recuperación.", e);
-        }
-        catch (RuntimeException e)
-        {
+        } catch (RuntimeException e) {
           LOGGER.log(Level.SEVERE, "Falló la conexión con Resend al enviar la recuperación.", e);
         }
       }
       return message(202, "Si el correo corresponde a una cuenta verificada, recibirás un código.");
-    }
-    catch (RateLimitException e)
-    {
+    } catch (RateLimitException e) {
       return message(202, "Si el correo corresponde a una cuenta verificada, recibirás un código.");
-    }
-    catch (IllegalStateException e)
-    {
+    } catch (IllegalStateException e) {
       LOGGER.log(Level.SEVERE, "Configuración incompleta del servicio de autenticación.", e);
       return error(503, "El correo no está configurado. Contacta al administrador.");
-    }
-    catch (SQLException e)
-    {
+    } catch (SQLException e) {
       LOGGER.log(Level.SEVERE, "Error al solicitar recuperación de contraseña.", e);
       return error(500, "No se pudo procesar la solicitud.");
     }
@@ -503,15 +395,11 @@ public class AuthService
   @POST
   @Path("reset-password")
   @Consumes(MediaType.APPLICATION_JSON)
-  public Response resetPassword(String body)
-  {
+  public Response resetPassword(String body) {
     ResetPasswordRequest input;
-    try
-    {
+    try {
       input = parse(body, ResetPasswordRequest.class);
-    }
-    catch (IllegalArgumentException e)
-    {
+    } catch (IllegalArgumentException e) {
       return error(400, "Revisa el correo, el código y la contraseña.");
     }
 
@@ -522,39 +410,31 @@ public class AuthService
           ? "El código no es válido o ya venció."
           : passwordError);
 
-    try
-    {
+    try {
       tokenPepper();
-    }
-    catch (IllegalStateException e)
-    {
+    } catch (IllegalStateException e) {
       LOGGER.log(Level.SEVERE, "Falta configurar AUTH_TOKEN_PEPPER.", e);
       return error(503, "El servicio de recuperación no está configurado.");
     }
 
-    try (Connection connection = openConnection())
-    {
+    try (Connection connection = openConnection()) {
       connection.setAutoCommit(false);
-      try
-      {
+      try {
         Integer userId = findVerifiedUserId(connection, input.correo);
-        if (userId == null)
-        {
+        if (userId == null) {
           connection.commit();
           return error(400, "El código no es válido o ya venció.");
         }
 
         boolean valid = consumeCode(
             connection, RECOVERY_TABLE, userId, input.codigo, "recovery");
-        if (!valid)
-        {
+        if (!valid) {
           connection.commit();
           return error(400, "El código no es válido o ya venció.");
         }
 
         try (PreparedStatement update = connection.prepareStatement(
-            "UPDATE usuarios SET `password` = ? WHERE id = ?"))
-        {
+            "UPDATE usuarios SET `password` = ? WHERE id = ?")) {
           update.setString(1, BCrypt.hashpw(input.password, BCrypt.gensalt(12)));
           update.setInt(2, userId);
           update.executeUpdate();
@@ -562,22 +442,17 @@ public class AuthService
 
         try (PreparedStatement invalidate = connection.prepareStatement(
             "UPDATE tokens_recuperacion SET fecha_expiracion = CURRENT_TIMESTAMP " +
-            "WHERE usuario_id = ? AND fecha_uso IS NULL"))
-        {
+                "WHERE usuario_id = ? AND fecha_uso IS NULL")) {
           invalidate.setInt(1, userId);
           invalidate.executeUpdate();
         }
 
         connection.commit();
-      }
-      catch (SQLException | RateLimitException | IllegalStateException | IllegalArgumentException e)
-      {
+      } catch (SQLException | RateLimitException | IllegalStateException | IllegalArgumentException e) {
         connection.rollback();
         throw e;
       }
-    }
-    catch (SQLException e)
-    {
+    } catch (SQLException e) {
       LOGGER.log(Level.SEVERE, "Error al cambiar la contraseña.", e);
       return error(500, "No se pudo cambiar la contraseña.");
     }
@@ -588,82 +463,64 @@ public class AuthService
     return message(200, "Contraseña actualizada. Ya puedes iniciar sesión.");
   }
 
-  private static DataSource findDataSource()
-  {
-    try
-    {
+  private static DataSource findDataSource() {
+    try {
       javax.naming.Context context = new InitialContext();
       return (DataSource) context.lookup("java:comp/env/jdbc/datasource_Servicio");
-    }
-    catch (javax.naming.NamingException e)
-    {
+    } catch (javax.naming.NamingException e) {
       LOGGER.log(Level.SEVERE, "No se pudo cargar el origen de datos de autenticación.", e);
       return null;
     }
   }
 
-  private static Connection openConnection() throws SQLException
-  {
+  private static Connection openConnection() throws SQLException {
     if (POOL == null)
       throw new SQLException("El origen de datos no está disponible.");
     return POOL.getConnection();
   }
 
-  private static <T> T parse(String body, Class<T> type)
-  {
-    try
-    {
+  private static <T> T parse(String body, Class<T> type) {
+    try {
       T value = JSON.fromJson(body, type);
       if (value == null)
         throw new IllegalArgumentException("El cuerpo está vacío.");
       return value;
-    }
-    catch (JsonParseException e)
-    {
+    } catch (JsonParseException e) {
       throw new IllegalArgumentException("El JSON no es válido.", e);
     }
   }
 
-  private static Integer findUserId(Connection connection, String email) throws SQLException
-  {
+  private static Integer findUserId(Connection connection, String email) throws SQLException {
     try (PreparedStatement query = connection.prepareStatement(
-        "SELECT id FROM usuarios WHERE correo = ?"))
-    {
+        "SELECT id FROM usuarios WHERE correo = ?")) {
       query.setString(1, email);
-      try (ResultSet result = query.executeQuery())
-      {
+      try (ResultSet result = query.executeQuery()) {
         return result.next() ? result.getInt(1) : null;
       }
     }
   }
 
   private static Integer findVerifiedUserId(Connection connection, String email)
-      throws SQLException
-  {
+      throws SQLException {
     try (PreparedStatement query = connection.prepareStatement(
         "SELECT u.id FROM usuarios u WHERE u.correo = ? AND EXISTS (" +
-        "SELECT 1 FROM tokens_verificacion v WHERE v.usuario_id = u.id " +
-        "AND v.fecha_uso IS NOT NULL)"))
-    {
+            "SELECT 1 FROM tokens_verificacion v WHERE v.usuario_id = u.id " +
+            "AND v.fecha_uso IS NOT NULL)")) {
       query.setString(1, email);
-      try (ResultSet result = query.executeQuery())
-      {
+      try (ResultSet result = query.executeQuery()) {
         return result.next() ? result.getInt(1) : null;
       }
     }
   }
 
   private static UserRecord findUnverifiedUser(Connection connection, String email)
-      throws SQLException
-  {
+      throws SQLException {
     try (PreparedStatement query = connection.prepareStatement(
         "SELECT u.id, u.nombre FROM usuarios u WHERE u.correo = ? AND NOT EXISTS (" +
-        "SELECT 1 FROM tokens_verificacion v WHERE v.usuario_id = u.id " +
-        "AND v.fecha_uso IS NOT NULL)"))
-    {
+            "SELECT 1 FROM tokens_verificacion v WHERE v.usuario_id = u.id " +
+            "AND v.fecha_uso IS NOT NULL)")) {
       query.setString(1, email);
-      try (ResultSet result = query.executeQuery())
-      {
+      try (ResultSet result = query.executeQuery()) {
         if (!result.next())
           return null;
         UserRecord user = new UserRecord();
@@ -675,16 +532,14 @@ public class AuthService
   }
 
   private static String createCode(Connection connection, String table, int userId,
-      int expirationMinutes, String purpose) throws SQLException
-  {
+      int expirationMinutes, String purpose) throws SQLException {
     String unusedVerificationFilter = VERIFICATION_TABLE.equals(table)
         ? " AND fecha_uso IS NULL"
         : "";
     try (PreparedStatement cleanup = connection.prepareStatement(
         "DELETE FROM " + table +
-        " WHERE fecha_creacion < DATE_SUB(CURRENT_TIMESTAMP, INTERVAL 30 DAY)" +
-        unusedVerificationFilter))
-    {
+            " WHERE fecha_creacion < DATE_SUB(CURRENT_TIMESTAMP, INTERVAL 30 DAY)" +
+            unusedVerificationFilter)) {
       cleanup.executeUpdate();
     }
 
@@ -693,8 +548,7 @@ public class AuthService
 
     try (PreparedStatement expire = connection.prepareStatement(
         "UPDATE " + table + " SET fecha_expiracion = CURRENT_TIMESTAMP " +
-        "WHERE usuario_id = ? AND fecha_uso IS NULL AND fecha_expiracion > CURRENT_TIMESTAMP"))
-    {
+            "WHERE usuario_id = ? AND fecha_uso IS NULL AND fecha_expiracion > CURRENT_TIMESTAMP")) {
       expire.setInt(1, userId);
       expire.executeUpdate();
     }
@@ -702,9 +556,8 @@ public class AuthService
     String code = String.format(Locale.ROOT, "%08d", RANDOM.nextInt(100000000));
     try (PreparedStatement insert = connection.prepareStatement(
         "INSERT INTO " + table +
-        " (usuario_id, token_hash, fecha_expiracion, intentos) " +
-        "VALUES (?, ?, DATE_ADD(CURRENT_TIMESTAMP, INTERVAL ? MINUTE), 0)"))
-    {
+            " (usuario_id, token_hash, fecha_expiracion, intentos) " +
+            "VALUES (?, ?, DATE_ADD(CURRENT_TIMESTAMP, INTERVAL ? MINUTE), 0)")) {
       insert.setInt(1, userId);
       insert.setString(2, hashCode(code, purpose));
       insert.setInt(3, expirationMinutes);
@@ -714,15 +567,12 @@ public class AuthService
   }
 
   private static int countRecentCodes(Connection connection, String table, int userId)
-      throws SQLException
-  {
+      throws SQLException {
     try (PreparedStatement query = connection.prepareStatement(
         "SELECT COUNT(*) FROM " + table +
-        " WHERE usuario_id = ? AND fecha_creacion >= DATE_SUB(CURRENT_TIMESTAMP, INTERVAL 1 HOUR)"))
-    {
+            " WHERE usuario_id = ? AND fecha_creacion >= DATE_SUB(CURRENT_TIMESTAMP, INTERVAL 1 HOUR)")) {
       query.setInt(1, userId);
-      try (ResultSet result = query.executeQuery())
-      {
+      try (ResultSet result = query.executeQuery()) {
         result.next();
         return result.getInt(1);
       }
@@ -730,21 +580,18 @@ public class AuthService
   }
 
   private static boolean consumeCode(Connection connection, String table, int userId,
-      String code, String purpose) throws SQLException
-  {
+      String code, String purpose) throws SQLException {
     long tokenId;
     String storedHash;
     int attempts;
     try (PreparedStatement query = connection.prepareStatement(
         "SELECT id, token_hash, intentos FROM " + table +
-        " WHERE usuario_id = ? AND fecha_uso IS NULL " +
-        "AND fecha_expiracion > CURRENT_TIMESTAMP AND intentos < ? " +
-        "ORDER BY fecha_creacion DESC LIMIT 1 FOR UPDATE"))
-    {
+            " WHERE usuario_id = ? AND fecha_uso IS NULL " +
+            "AND fecha_expiracion > CURRENT_TIMESTAMP AND intentos < ? " +
+            "ORDER BY fecha_creacion DESC LIMIT 1 FOR UPDATE")) {
       query.setInt(1, userId);
       query.setInt(2, MAX_CODE_ATTEMPTS);
-      try (ResultSet result = query.executeQuery())
-      {
+      try (ResultSet result = query.executeQuery()) {
         if (!result.next())
           return false;
         tokenId = result.getLong("id");
@@ -755,14 +602,12 @@ public class AuthService
 
     if (!MessageDigest.isEqual(
         storedHash.getBytes(StandardCharsets.US_ASCII),
-        hashCode(code, purpose).getBytes(StandardCharsets.US_ASCII)))
-    {
+        hashCode(code, purpose).getBytes(StandardCharsets.US_ASCII))) {
       int nextAttempts = attempts + 1;
       try (PreparedStatement update = connection.prepareStatement(
           "UPDATE " + table + " SET intentos = ?, " +
-          "fecha_expiracion = CASE WHEN ? >= ? THEN CURRENT_TIMESTAMP " +
-          "ELSE fecha_expiracion END WHERE id = ?"))
-      {
+              "fecha_expiracion = CASE WHEN ? >= ? THEN CURRENT_TIMESTAMP " +
+              "ELSE fecha_expiracion END WHERE id = ?")) {
         update.setInt(1, nextAttempts);
         update.setInt(2, nextAttempts);
         update.setInt(3, MAX_CODE_ATTEMPTS);
@@ -773,18 +618,15 @@ public class AuthService
     }
 
     try (PreparedStatement update = connection.prepareStatement(
-        "UPDATE " + table + " SET fecha_uso = CURRENT_TIMESTAMP WHERE id = ?"))
-    {
+        "UPDATE " + table + " SET fecha_uso = CURRENT_TIMESTAMP WHERE id = ?")) {
       update.setLong(1, tokenId);
       update.executeUpdate();
     }
     return true;
   }
 
-  private static String hashCode(String code, String purpose)
-  {
-    try
-    {
+  private static String hashCode(String code, String purpose) {
+    try {
       javax.crypto.Mac mac = javax.crypto.Mac.getInstance("HmacSHA256");
       mac.init(new javax.crypto.spec.SecretKeySpec(tokenPepper(), "HmacSHA256"));
       byte[] digest = mac.doFinal((purpose + ":" + code).getBytes(StandardCharsets.UTF_8));
@@ -792,44 +634,36 @@ public class AuthService
       for (byte value : digest)
         hex.append(String.format(Locale.ROOT, "%02x", value & 0xff));
       return hex.toString();
-    }
-    catch (java.security.GeneralSecurityException e)
-    {
+    } catch (java.security.GeneralSecurityException e) {
       throw new IllegalStateException("No se pudo proteger el código de verificación.", e);
     }
   }
 
-  private static byte[] tokenPepper()
-  {
+  private static byte[] tokenPepper() {
     String pepper = System.getenv("AUTH_TOKEN_PEPPER");
     if (pepper == null || pepper.getBytes(StandardCharsets.UTF_8).length < 32)
       throw new IllegalStateException("AUTH_TOKEN_PEPPER debe tener al menos 32 bytes.");
     return pepper.getBytes(StandardCharsets.UTF_8);
   }
 
-  private static String normalizeEmail(String email)
-  {
+  private static String normalizeEmail(String email) {
     return email == null ? "" : email.trim().toLowerCase(Locale.ROOT);
   }
 
-  private static String clean(String value)
-  {
+  private static String clean(String value) {
     return value == null ? "" : value.trim();
   }
 
-  private static boolean validEmail(String email)
-  {
+  private static boolean validEmail(String email) {
     return email.length() <= 150 &&
         email.matches("^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$");
   }
 
-  private static boolean validCode(String code)
-  {
+  private static boolean validCode(String code) {
     return code != null && code.matches("[0-9]{8}");
   }
 
-  private static String passwordError(String password)
-  {
+  private static String passwordError(String password) {
     if (password == null || password.length() < 12)
       return "La contraseña debe tener al menos 12 caracteres.";
     if (password.getBytes(StandardCharsets.UTF_8).length > 72)
@@ -837,72 +671,61 @@ public class AuthService
     return null;
   }
 
-  private static Response message(int status, String message)
-  {
+  private static Response message(int status, String message) {
     Map<String, Object> response = new LinkedHashMap<String, Object>();
     response.put("message", message);
     return json(status, response);
   }
 
-  private static Response error(int status, String message)
-  {
+  private static Response error(int status, String message) {
     Map<String, Object> response = new LinkedHashMap<String, Object>();
     response.put("message", message);
     return json(status, response);
   }
 
-  private static Response json(int status, Object body)
-  {
+  private static Response json(int status, Object body) {
     return Response.status(status)
         .type(MediaType.APPLICATION_JSON_TYPE)
         .entity(JSON.toJson(body))
         .build();
   }
 
-  private static final class RegisterRequest
-  {
+  private static final class RegisterRequest {
     String nombre;
     String apellido;
     String correo;
     String password;
   }
 
-  private static final class VerificationRequest
-  {
+  private static final class VerificationRequest {
     String correo;
     String codigo;
   }
 
-  private static final class EmailRequest
-  {
+  private static final class EmailRequest {
     String correo;
   }
 
-  private static final class LoginRequest
-  {
+  private static final class LoginRequest {
     String correo;
     String password;
   }
 
-  private static final class ResetPasswordRequest
-  {
+  private static final class ResetPasswordRequest {
     String correo;
     String codigo;
     String password;
   }
 
-  private static final class UserRecord
-  {
+  private static final class UserRecord {
     int id;
     String nombre;
   }
 
-  private static final class RateLimitException extends RuntimeException
-  {
+  private static final class RateLimitException extends RuntimeException {
     private static final long serialVersionUID = 1L;
 
-    RateLimitException(String message)
-    {
+    RateLimitException(String message) {
       super(message);
     }
   }

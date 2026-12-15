@@ -1,9 +1,10 @@
 import {
     attachPasswordToggles,
     authRequest,
+    getAuthSession,
     setAuthMessage,
     setButtonBusy
-} from "./auth.js";
+} from "./auth.js?v=5";
 
 const form = document.getElementById("login-form");
 const submitButton = document.getElementById("login-submit");
@@ -29,11 +30,20 @@ form.addEventListener("submit", async event => {
 
     setButtonBusy(submitButton, true, "Iniciar sesión");
     try {
-        await authRequest("login", {
+        const result = await authRequest("login", {
             correo: emailInput.value.trim(),
             password: document.getElementById("login-password").value
         });
-        window.location.assign("../index.html");
+
+        console.log("LOGIN:", result);
+
+        const user = await getAuthSession();
+
+        console.log("SESSION:", user);
+        if (!user) {
+            throw new Error("El inicio de sesión fue aceptado, pero no se pudo conservar la sesión en el navegador.");
+        }
+        window.location.replace(new URL("../index.html", window.location.href).href);
     } catch (error) {
         setAuthMessage(message, error.message, "error");
     } finally {

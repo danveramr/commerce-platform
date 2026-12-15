@@ -1,21 +1,18 @@
 <!DOCTYPE html>
 <html lang="es">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Iniciar sesión</title>
-    <link rel="stylesheet" href="../estilos.css">
-    <link rel="stylesheet" href="login.css">
-    <script type="module" src="../js/login.js"></script>
+    <link rel="stylesheet" href="../estilos.css?v=4">
+    <link rel="stylesheet" href="login.css?v=2">
+    <script type="module" src="../js/header.js?v=1"></script>
+    <script type="module" src="../js/login.js?v=5"></script>
 </head>
-<body>
-    <header>
-        <div class="cabecera">
-            <div class="titulo">
-                <h1>Iniciar sesión</h1>
-            </div>
-        </div>
-    </header>
+
+<body data-page-title="Iniciar sesión">
+    <header data-shared-header></header>
     <main class="login-main">
         <section class="login-card" aria-labelledby="login-title">
             <h2 id="login-title">Accede a tu cuenta</h2>
@@ -23,16 +20,20 @@
 
             <form id="login-form" class="login-fields">
                 <label for="login-email">Correo electrónico</label>
-                <input id="login-email" name="correo" type="email" autocomplete="username"
-                    maxlength="150" required>
+                <input id="login-email" name="correo" type="email" autocomplete="username" maxlength="150" required>
 
                 <label for="login-password">Contraseña</label>
-                <div class="password-control">
-                    <input id="login-password" name="password" type="password"
-                        autocomplete="current-password" required>
+                <div class="password-control password-control-icon">
+                    <input id="login-password" name="password" type="password" autocomplete="current-password" required>
                     <button class="password-toggle" type="button" data-password-toggle="login-password"
                         aria-controls="login-password" aria-pressed="false" aria-label="Mostrar contraseña">
-                        Mostrar
+                        <i id="eye" class="fa-solid fa-eye" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" focusable="false">
+                                <path d="M2.5 12s3.5-7 9.5-7 9.5 7 9.5 7-3.5 7-9.5 7-9.5-7-9.5-7Z"></path>
+                                <circle cx="12" cy="12" r="3"></circle>
+                                <path class="eye-slash" d="M3 3l18 18"></path>
+                            </svg>
+                        </i>
                     </button>
                 </div>
 
@@ -49,4 +50,5 @@
     <footer data-shared-footer></footer>
     <script type="module" src="../js/footer.js"></script>
 </body>
+
 </html>

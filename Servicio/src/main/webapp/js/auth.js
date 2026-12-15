@@ -1,4 +1,4 @@
-import { AUTH_URL } from "./config.js";
+import { AUTH_URL, appUrl } from "./config.js?v=5";
 
 export async function authRequest(endpoint, payload) {
     const options = {
@@ -52,20 +52,41 @@ export async function getAuthSession() {
     }
 }
 
+export function redirectToLogin() {
+    window.location.assign(appUrl("pages/login.html"));
+}
+
 export function attachPasswordToggles(root) {
     root.querySelectorAll("[data-password-toggle]").forEach(button => {
-        const input = document.getElementById(button.dataset.passwordToggle);
-        if (!input) {
-            throw new Error(`No se encontró el campo de contraseña: ${button.dataset.passwordToggle}`);
-        }
+        const password = document.getElementById(
+            button.dataset.passwordToggle
+        );
+
+        const icon = button.querySelector("i");
+
+        const updateToggle = () => {
+            const visible = password.type === "text";
+
+            if (icon) {
+                icon.classList.toggle("fa-eye", !visible);
+                icon.classList.toggle("fa-eye-slash", visible);
+            } else {
+                button.textContent = visible ? "Ocultar" : "Mostrar";
+            }
+
+            button.setAttribute("aria-pressed", visible);
+            button.setAttribute(
+                "aria-label",
+                visible ? "Ocultar contraseña" : "Mostrar contraseña"
+            );
+        };
 
         button.addEventListener("click", () => {
-            const showPassword = input.type === "password";
-            input.type = showPassword ? "text" : "password";
-            button.textContent = showPassword ? "Ocultar" : "Mostrar";
-            button.setAttribute("aria-pressed", String(showPassword));
-            button.setAttribute("aria-label", showPassword ? "Ocultar contraseña" : "Mostrar contraseña");
+            password.type = password.type === "password" ? "text" : "password";
+            updateToggle();
         });
+
+        updateToggle();
     });
 }
 

@@ -52,13 +52,34 @@ public class CorsFilter implements ContainerRequestFilter, ContainerResponseFilt
 
     String configuredOrigins = System.getenv("AUTH_ALLOWED_ORIGINS");
     if (configuredOrigins == null || configuredOrigins.trim().isEmpty())
-      return "http://localhost".equals(origin) ||
-          "http://127.0.0.1".equals(origin);
+      return isLocalDevelopmentOrigin(origin);
 
     for (String allowedOrigin : configuredOrigins.split(","))
       if (origin.equals(allowedOrigin.trim()))
         return true;
 
     return false;
+  }
+
+  private boolean isLocalDevelopmentOrigin(String origin)
+  {
+    try
+    {
+      URI uri = URI.create(origin);
+      String host = uri.getHost();
+      return "http".equalsIgnoreCase(uri.getScheme()) &&
+          host != null &&
+          (uri.getRawPath() == null || uri.getRawPath().isEmpty()) &&
+          uri.getRawQuery() == null &&
+          uri.getRawFragment() == null &&
+          (host.equalsIgnoreCase("localhost") ||
+              host.equals("127.0.0.1") ||
+              host.equals("[::1]") ||
+              host.equals("::1"));
+    }
+    catch (IllegalArgumentException e)
+    {
+      return false;
+    }
   }
 }

@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Carrito de compras</title>
+    <link rel="stylesheet" href="../estilos.css?v=4">
+    <script src="../js/WSClient.js"></script>
+    <script type="module" src="../js/header.js?v=1"></script>
+    <script type="module" src="../js/cart.js?v=6"></script>
+    <script type="module" src="../js/footer.js"></script>
+</head>
+
+<body data-page-title="Carrito de compras">
+    <header data-shared-header></header>
+    <main>
+        <div id="ShoppingCart">
+            <div class="cart-shell">
+                <div class="cart-heading">
+                    <div>
+                        <h2>Artículos en tu carrito</h2>
+                        <p>Revisa tus artículos antes de continuar.</p>
+                    </div>
+                    <div class="cart-actions">
+                        <a id="btnSeguirComprando" class="button-secondary" href="productos.html"
+                            data-app-route="products">
+                            Seguir comprando
+                        </a>
+                        <button id="btnEliminarCarrito" class="button-danger" type="button">
+                            Vaciar carrito
+                        </button>
+                    </div>
+                </div>
+                <div id="ShoppingCart_art" aria-live="polite"></div>
+                <div class="cart-checkout-row">
+                    <p id="total_compra" class="cart-total">Total de compra: $0.00</p>
+                    <button id="btnProcederPago" class="btn-buscar" type="button" disabled>
+                        Proceder al pago
+                    </button>
+                </div>
+            </div>
+        </div>
+    </main>
+    <footer data-shared-footer></footer>
+</body>
+
+</html>

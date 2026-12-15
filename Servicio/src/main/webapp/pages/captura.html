@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Captura de artículos</title>
+    <link rel="stylesheet" href="../estilos.css?v=4">
+    <script src="../js/WSClient.js"></script>
+    <script type="module" src="../js/header.js?v=1"></script>
+    <script type="module" src="../js/captura.js?v=2"></script>
+    <script type="module" src="../js/footer.js"></script>
+</head>
+
+<body data-page-title="Captura de artículos">
+    <header data-shared-header></header>
+    <main>
+        <div id="CapturaArticulo" class="captura" style="display: none;">
+            <div id="alta_articulo">
+                <form id="form-articulo" class="formulario">
+                    <div class="centrar">
+                        <div>
+                            <label for="nombre_articulo">Nombre del artículo</label>
+                            <label for="descripcion_articulo">Descripción</label>
+                            <label for="precio_articulo">Precio</label>
+                            <label for="cantidad_articulo">Artículos en existencia</label>
+                            <label for="imagen_articulo">Imagen</label>
+                        </div>
+                    </div>
+                    <div class="centrar">
+                        <input id="nombre_articulo" placeholder="Ingresa un nombre" type="text"><br>
+                        <input id="descripcion_articulo" placeholder="Descripción del artículo" type="text"><br>
+                        <input id="precio_articulo" type="number" step="0.01" min="0" placeholder="Precio (MXN)"><br>
+                        <input id="cantidad_articulo" placeholder="No. de artículos" type="text"><br>
+                        <input id="imagen_articulo" type="file" accept="image/*"><br>
+                        <button id="btnAlta" type="submit">Capturar</button>
+                    </div>
+                </form>
+            </div>
+            <div id="imagenContainer" class="img">
+                <img id="alta_imagen" src="../svg/imgDefault.webp" alt="Vista previa del artículo">
+            </div>
+        </div>
+    </main>
+    <footer data-shared-footer></footer>
+</body>
+
+</html>

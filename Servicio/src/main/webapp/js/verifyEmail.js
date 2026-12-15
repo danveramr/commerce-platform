@@ -1,4 +1,4 @@
-import { authRequest, setAuthMessage, setButtonBusy } from "./auth.js";
+import { authRequest, setAuthMessage, setButtonBusy } from "./auth.js?v=5";
 
 const form = document.getElementById("verify-form");
 const emailInput = document.getElementById("verify-email");

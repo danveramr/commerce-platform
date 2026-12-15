@@ -3,7 +3,7 @@ import {
     authRequest,
     setAuthMessage,
     setButtonBusy
-} from "./auth.js";
+} from "./auth.js?v=5";
 
 const requestForm = document.getElementById("recovery-request-form");
 const resetForm = document.getElementById("recovery-reset-form");

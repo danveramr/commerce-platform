@@ -3,7 +3,7 @@ import {
     authRequest,
     setAuthMessage,
     setButtonBusy
-} from "./auth.js";
+} from "./auth.js?v=5";
 
 const form = document.getElementById("signup-form");
 const submitButton = document.getElementById("signup-submit");
