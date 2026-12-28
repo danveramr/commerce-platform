@@ -1,7 +1,7 @@
 const footerSlot = document.querySelector("[data-shared-footer]");
 
 if (footerSlot) {
-    const footerUrl = new URL("../partials/footer.html", import.meta.url);
+    const footerUrl = new URL("../pages/partials/footer.html", import.meta.url);
 
     fetch(footerUrl)
         .then(response => {

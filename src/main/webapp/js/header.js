@@ -21,7 +21,7 @@ async function initializeHeader() {
     }
 
     try {
-        const response = await fetch(new URL("../partials/header.html", import.meta.url));
+        const response = await fetch(new URL("../pages/partials/header.html", import.meta.url));
         if (!response.ok) {
             throw new Error(`HTTP ${response.status}`);
         }

@@ -51,7 +51,7 @@ export function CarritoCompra() {
 
             const imagen = fotoValida
                 ? `data:image/jpeg;base64,${articulo.foto}`
-                : appUrl("svg/imgDefault.webp");
+                : appUrl("img/imgDefault.webp");
 
             const tarjeta = document.createElement("div");
 

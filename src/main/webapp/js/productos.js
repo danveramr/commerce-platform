@@ -25,7 +25,7 @@ function consulta() {
             const precio = escaparHTML(Number(articulo.precio).toFixed(2));
             const imagen = articulo.foto
                 ? `data:image/jpeg;base64,${articulo.foto}`
-                : appUrl("svg/imgDefault.webp");
+                : appUrl("img/imgDefault.webp");
             const tarjeta = document.createElement("div");
 
             tarjeta.className = "articulo";

@@ -17,7 +17,7 @@ function alta(form) {
         if (code === 200) {
             form.reset();
             foto = null;
-            getElemento("alta_imagen").src = appUrl("svg/imgDefault.webp");
+            getElemento("alta_imagen").src = appUrl("img/imgDefault.webp");
             alert("Artículo registrado correctamente.");
         } else if (code === 401) {
             redirectToLogin();
