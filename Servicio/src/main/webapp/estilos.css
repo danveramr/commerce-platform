@@ -225,7 +225,7 @@ hr {
     line-height: 1.1;
 }
 
-.home-hero > p:not(.home-eyebrow) {
+.home-hero>p:not(.home-eyebrow) {
     max-width: 42rem;
     margin-top: 0.9rem;
     color: #626c7d;
@@ -292,7 +292,8 @@ hr {
 .captura label {
     display: block;
     width: 100%;
-    margin-bottom: 0.55rem;
+    margin: 0;
+    align-self: center;
     font-size: 1rem;
     font-weight: 600;
 }
@@ -315,7 +316,27 @@ hr {
 }
 
 .centrar {
-    align-content: center;
+    display: grid;
+    grid-template-rows: repeat(5, 3.8rem) 1fr;
+}
+
+.formulario>.centrar:first-child>div {
+    display: contents;
+}
+
+.centrar br {
+    display: none;
+}
+
+.centrar input,
+.centrar .input-precio {
+    margin: 0;
+    align-self: center;
+}
+
+.centrar button {
+    margin-top: 1rem;
+    align-self: start;
 }
 
 .centrar button,
@@ -605,7 +626,7 @@ hr {
     align-items: center;
     justify-content: flex-end;
     gap: 1rem;
-    margin-top: 1.2rem;
+    /* margin-top: 1.2rem; */
     padding-top: 1rem;
     border-top: 1px solid #e2e6ee;
 }
@@ -707,6 +728,167 @@ hr {
     color: #626c7d;
 }
 
+.saved-card-section {
+    margin-top: 1.5rem;
+    padding-top: 1.5rem;
+    border-top: 1px solid #e2e6ee;
+}
+
+.saved-card-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+}
+
+.saved-card-heading h3 {
+    margin-bottom: 0.3rem;
+    color: #222a39;
+}
+
+.saved-card-heading p,
+.saved-card-panel p,
+.saved-card-message {
+    color: #626c7d;
+}
+
+.saved-card-list {
+    display: grid;
+    margin-top: 1rem;
+    gap: 0.85rem;
+}
+
+.saved-card-panel {
+    padding: 1rem;
+    border: 1px solid #e2e6ee;
+    border-radius: 0.75rem;
+    background: #fafbfe;
+}
+
+.saved-card-panel-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 1rem;
+}
+
+.saved-card-panel-header h4 {
+    color: #222a39;
+    font-size: 1.05rem;
+}
+
+.saved-card-panel-header p {
+    margin-top: 0.25rem;
+}
+
+.saved-card-action,
+.card-modal-actions button {
+    min-height: 2.65rem;
+    padding: 0.55rem 0.9rem;
+    border: 1px solid transparent;
+    border-radius: 0.55rem;
+    background: #345eea;
+    color: #fff;
+    font-weight: 650;
+}
+
+.saved-card-action:hover,
+.card-modal-actions button:hover {
+    filter: brightness(0.94);
+}
+
+.saved-card-details {
+    display: grid;
+    margin-top: 1rem;
+    padding-top: 1rem;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.75rem;
+    border-top: 1px solid #e2e6ee;
+    color: #626c7d;
+}
+
+.saved-card-delete {
+    margin-top: 1rem;
+    padding: 0.45rem 0.7rem;
+    border: 1px solid #d4d8e1;
+    border-radius: 0.45rem;
+    background: #fff;
+    color: #a32632;
+    font-weight: 600;
+}
+
+.saved-card-message {
+    margin-top: 0.85rem;
+}
+
+.saved-card-message[data-state="error"],
+#card-modal-message[data-state="error"] {
+    color: #a32632;
+}
+
+.saved-card-message[data-state="success"],
+#card-modal-message[data-state="success"] {
+    color: #2f6b49;
+}
+
+.card-modal {
+    width: min(760px, calc(100% - 2rem));
+    max-height: calc(100vh - 2rem);
+    padding: 1.25rem;
+    overflow-y: auto;
+    border: 1px solid #d8dde7;
+    border-radius: 0.85rem;
+    background: #fff;
+    box-shadow: 0 24px 70px rgb(22 30 48 / 28%);
+}
+
+.card-modal::backdrop {
+    background: rgb(23 26 34 / 62%);
+}
+
+.card-modal-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 1rem;
+}
+
+.card-modal-header h2 {
+    margin-bottom: 0.25rem;
+}
+
+.card-modal-header p,
+.card-modal-actions p {
+    color: #626c7d;
+}
+
+.card-modal-close {
+    padding: 0.45rem 0.7rem;
+    border: 1px solid #cbd2df;
+    border-radius: 0.45rem;
+    background: #fff;
+    color: #30394a;
+}
+
+.conekta-iframe-container {
+    width: 100%;
+    height: 1350px;
+    margin-top: 1rem;
+}
+
+.card-modal-actions {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-top: 1rem;
+}
+
+.card-modal-actions button:disabled {
+    cursor: not-allowed;
+    opacity: 0.55;
+}
+
 .copy {
     max-width: 1280px;
     margin: 0 auto;
@@ -742,6 +924,174 @@ hr {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 2rem;
 }
+
+
+.input-precio {
+    position: relative;
+}
+
+.simbolo-moneda {
+    display: none;
+    position: absolute;
+    left: 12px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: #777;
+    pointer-events: none;
+}
+
+.input-precio:has(input:not(:placeholder-shown)) .simbolo-moneda {
+    display: block;
+}
+
+.input-precio input:not(:placeholder-shown) {
+    padding-left: 27px;
+}
+
+.login-main {
+    min-height: 60vh;
+    display: grid;
+    place-items: center;
+    padding: 2rem;
+    box-sizing: border-box;
+}
+
+.login-card {
+    width: min(100%, 24rem);
+    padding: 2rem;
+    border-radius: 12px;
+    background: white;
+    box-shadow: 0 4px 18px rgba(0, 0, 0, 0.15);
+}
+
+.login-card>p {
+    margin-top: 0.75rem;
+}
+
+.login-fields {
+    display: grid;
+    gap: 0.65rem;
+    margin-top: 1.5rem;
+}
+
+.login-fields[hidden] {
+    display: none;
+}
+
+.login-fields input {
+    width: 100%;
+    padding: 0.65rem;
+    box-sizing: border-box;
+    border: 1px solid #888;
+    border-radius: 6px;
+    font: inherit;
+}
+
+.login-fields button {
+    margin-top: 0.4rem;
+    padding: 0.7rem;
+    cursor: pointer;
+}
+
+.password-control {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0.5rem;
+}
+
+.password-control .password-toggle {
+    margin: 0;
+    padding: 0.5rem;
+}
+
+.password-control-icon {
+    position: relative;
+    display: block;
+}
+
+.password-control-icon input {
+    padding-right: 3.25rem;
+}
+
+.password-control-icon .password-toggle {
+    position: absolute;
+    top: 50%;
+    right: 0.35rem;
+    display: grid;
+    place-items: center;
+    width: 2.5rem;
+    height: 2.5rem;
+    margin: 0;
+    padding: 0;
+    transform: translateY(-50%);
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: #536078;
+}
+
+.password-control-icon .password-toggle:hover {
+    background: #f0f3f8;
+}
+
+.password-control-icon .password-toggle:focus-visible {
+    outline: 2px solid #345eea;
+    outline-offset: 1px;
+}
+
+.password-control-icon .password-toggle i {
+    display: block;
+    width: 1.25rem;
+    height: 1.25rem;
+    font-style: normal;
+}
+
+.password-control-icon .password-toggle svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.password-control-icon .eye-slash {
+    display: none;
+}
+
+.password-control-icon .password-toggle .fa-eye-slash .eye-slash {
+    display: block;
+}
+
+.auth-message {
+    min-height: 1.25rem;
+}
+
+.auth-message[data-state="error"] {
+    color: #a32121;
+}
+
+.auth-message[data-state="success"] {
+    color: #176b36;
+}
+
+.login-links {
+    margin-top: 0.75rem;
+}
+
+.login-back {
+    display: inline-block;
+    margin-top: 1rem;
+}
+
+.login-fields button:disabled {
+    cursor: wait;
+    opacity: 0.7;
+}
+
+
 
 @media (max-width: 760px) {
     .cabecera {
@@ -876,6 +1226,25 @@ hr {
 
     .payment-shell {
         padding: 1rem;
+    }
+
+    .saved-card-panel-header,
+    .card-modal-header,
+    .card-modal-actions {
+        align-items: stretch;
+        flex-direction: column;
+    }
+
+    .saved-card-action {
+        align-self: flex-end;
+    }
+
+    .saved-card-details {
+        grid-template-columns: 1fr;
+    }
+
+    .card-modal-actions button {
+        width: 100%;
     }
 
     .home-shortcuts {

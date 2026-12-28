@@ -89,3 +89,4 @@ results.addEventListener("click", event => {
 
     comprar(card.dataset.articuloId, quantity);
 });
+consulta();

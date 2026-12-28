@@ -43,7 +43,7 @@ form.addEventListener("submit", async event => {
         if (!user) {
             throw new Error("El inicio de sesión fue aceptado, pero no se pudo conservar la sesión en el navegador.");
         }
-        window.location.replace(new URL("../index.html", window.location.href).href);
+        window.location.replace(new URL("../pages/productos.html", window.location.href).href);
     } catch (error) {
         setAuthMessage(message, error.message, "error");
     } finally {

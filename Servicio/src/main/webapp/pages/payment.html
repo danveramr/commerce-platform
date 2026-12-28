@@ -5,10 +5,11 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Opciones de pago</title>
-    <link rel="stylesheet" href="../estilos.css?v=4">
+    <link rel="stylesheet" href="../estilos.css?v=5">
     <script src="../js/WSClient.js"></script>
     <script type="module" src="../js/header.js?v=1"></script>
-    <script type="module" src="../js/payment.js?v=1"></script>
+    <script defer src="https://pay.conekta.com/v1.0/js/conekta-checkout.min.js"></script>
+    <script type="module" src="../js/payment.js?v=2"></script>
     <script type="module" src="../js/footer.js"></script>
 </head>
 
@@ -22,9 +23,13 @@
                         <h2 id="payment-title">Opciones de pago</h2>
                         <p>Selecciona cómo te gustaría pagar.</p>
                     </div>
-                    <a class="button-secondary payment-back" href="cart.html" data-app-route="cart">
-                        Volver al carrito
-                    </a>
+                    <div class="cart-actions">
+                        <a class="button-secondary" href="cart.html" data-app-route="cart">
+                            Volver al carrito
+                        </a>
+                    </div>
+
+
                 </div>
 
                 <p id="checkout-total" class="checkout-total">Total a pagar: $0.00</p>
@@ -57,8 +62,37 @@
                     La selección del método es solo visual por ahora. El sitio todavía no procesa pagos ni solicita
                     datos financieros.
                 </p>
+
+                <section class="saved-card-section" aria-labelledby="saved-card-title">
+                    <div class="saved-card-heading">
+                        <div>
+                            <h3 id="saved-card-title">Tarjetas guardadas</h3>
+                            <p>Agrega una tarjeta para administrarla desde tu cuenta.</p>
+                        </div>
+                    </div>
+                    <div id="saved-card-list" class="saved-card-list"></div>
+                    <p id="saved-card-message" class="saved-card-message" role="status" aria-live="polite">
+                        Cargando tus tarjetas...
+                    </p>
+                </section>
             </div>
         </section>
+
+        <dialog id="card-modal" class="card-modal" aria-labelledby="card-modal-title">
+            <div class="card-modal-header">
+                <div>
+                    <h2 id="card-modal-title">Agregar tarjeta</h2>
+                    <p>Los datos se capturan directamente en Conekta.</p>
+                </div>
+                <button id="card-modal-close" type="button" class="card-modal-close"
+                    aria-label="Cerrar captura de tarjeta">Cerrar</button>
+            </div>
+            <div id="conektaIframeContainer" class="conekta-iframe-container"></div>
+            <div class="card-modal-actions">
+                <button id="card-submit" type="button" disabled>Guardar tarjeta</button>
+                <p id="card-modal-message" role="status" aria-live="polite"></p>
+            </div>
+        </dialog>
     </main>
     <footer data-shared-footer></footer>
 </body>
