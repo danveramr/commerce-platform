@@ -5,11 +5,11 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Opciones de pago</title>
-    <link rel="stylesheet" href="../css/estilos.css?v=5">
+    <link rel="stylesheet" href="../css/estilos.css?v=6">
     <script src="../js/WSClient.js"></script>
     <script type="module" src="../js/header.js?v=1"></script>
     <script defer src="https://pay.conekta.com/v1.0/js/conekta-checkout.min.js"></script>
-    <script type="module" src="../js/payment.js?v=2"></script>
+    <script type="module" src="../js/payment.js?v=3"></script>
     <script type="module" src="../js/footer.js"></script>
 </head>
 
@@ -18,63 +18,105 @@
     <main>
         <section id="PaymentOptions" class="payment-section" aria-labelledby="payment-title">
             <div class="payment-shell">
-                <div class="payment-heading">
-                    <div>
-                        <h2 id="payment-title">Opciones de pago</h2>
-                        <p>Selecciona cómo te gustaría pagar.</p>
-                    </div>
-                    <div class="cart-actions">
+                <div id="payment-step-method">
+                    <div class="payment-heading">
+                        <div>
+                            <h2 id="payment-title">Opciones de pago</h2>
+                            <p>Selecciona cómo quieres pagar.</p>
+                        </div>
                         <a class="button-secondary" href="cart.html" data-app-route="cart">
                             Volver al carrito
                         </a>
                     </div>
 
+                    <p id="checkout-total" class="checkout-total">Total a pagar: $0.00</p>
 
-                </div>
-
-                <p id="checkout-total" class="checkout-total">Total a pagar: $0.00</p>
-
-                <div class="payment-methods" role="radiogroup" aria-label="Método de pago">
-                    <label class="payment-option">
-                        <input type="radio" name="payment-method" value="card" disabled>
-                        <span class="payment-option-copy">
-                            <strong>Tarjeta de crédito o débito</strong>
-                            <small>Pago con una tarjeta bancaria.</small>
-                        </span>
-                    </label>
-                    <label class="payment-option">
-                        <input type="radio" name="payment-method" value="transfer" disabled>
-                        <span class="payment-option-copy">
-                            <strong>Transferencia bancaria</strong>
-                            <small>Pago mediante transferencia bancaria.</small>
-                        </span>
-                    </label>
-                    <label class="payment-option">
-                        <input type="radio" name="payment-method" value="cash" disabled>
-                        <span class="payment-option-copy">
-                            <strong>Pago contra entrega</strong>
-                            <small>Paga en efectivo al recibir tu pedido.</small>
-                        </span>
-                    </label>
-                </div>
-
-                <p id="payment-message" class="payment-notice" role="status" aria-live="polite">
-                    La selección del método es solo visual por ahora. El sitio todavía no procesa pagos ni solicita
-                    datos financieros.
-                </p>
-
-                <section class="saved-card-section" aria-labelledby="saved-card-title">
-                    <div class="saved-card-heading">
-                        <div>
-                            <h3 id="saved-card-title">Tarjetas guardadas</h3>
-                            <p>Agrega una tarjeta para administrarla desde tu cuenta.</p>
-                        </div>
+                    <div class="payment-methods" role="radiogroup" aria-label="Método de pago">
+                        <label class="payment-option">
+                            <input type="radio" name="payment-method" value="card" disabled>
+                            <span class="payment-option-copy">
+                                <strong>Tarjeta de crédito o débito</strong>
+                                <small>Paga con una tarjeta guardada o agrega una nueva.</small>
+                            </span>
+                        </label>
+                        <label class="payment-option">
+                            <input type="radio" name="payment-method" value="transfer" disabled>
+                            <span class="payment-option-copy">
+                                <strong>Transferencia bancaria</strong>
+                                <small>Próximamente.</small>
+                            </span>
+                        </label>
+                        <label class="payment-option">
+                            <input type="radio" name="payment-method" value="cash" disabled>
+                            <span class="payment-option-copy">
+                                <strong>Pago contra entrega</strong>
+                                <small>Próximamente.</small>
+                            </span>
+                        </label>
                     </div>
+
+                    <div class="payment-step-actions">
+                        <button id="btnPaymentNext" class="btn-buscar" type="button" disabled>
+                            Siguiente
+                        </button>
+                    </div>
+
+                    <div id="selected-card-summary" class="selected-card-summary" hidden>
+                        <span>Tarjeta seleccionada</span>
+                        <strong id="selected-card-name"></strong>
+                        <small id="selected-card-expiration"></small>
+                    </div>
+
+                    <button id="btnComprar" class="btn-buscar payment-buy-button" type="button" hidden>
+                        Comprar ahora
+                    </button>
+
+                    <p id="payment-message" class="payment-notice" role="status" aria-live="polite">
+                        Cargando el carrito...
+                    </p>
+
+                    <div id="payment-result" class="payment-result" role="status" aria-live="polite" hidden>
+                        <h3 id="payment-result-title"></h3>
+                        <p id="payment-result-message"></p>
+                    </div>
+                </div>
+
+                <div id="payment-step-card" hidden>
+                    <div class="payment-heading">
+                        <div>
+                            <h2>Selecciona una tarjeta</h2>
+                            <p>Elige una tarjeta guardada o agrega una nueva.</p>
+                        </div>
+                        <button id="btnCardBack" class="payment-back" type="button">
+                            Volver
+                        </button>
+                    </div>
+
                     <div id="saved-card-list" class="saved-card-list"></div>
                     <p id="saved-card-message" class="saved-card-message" role="status" aria-live="polite">
                         Cargando tus tarjetas...
                     </p>
-                </section>
+
+                    <div class="payment-step-actions">
+                        <button id="btnUseCard" class="btn-buscar" type="button" disabled>
+                            Usar tarjeta seleccionada
+                        </button>
+                    </div>
+
+                    <section class="sandbox-help" aria-labelledby="sandbox-help-title">
+                        <h3 id="sandbox-help-title">Tarjetas de prueba para Sandbox</h3>
+                        <p>Usa estas tarjetas oficiales de Conekta para simular resultados:</p>
+                        <ul>
+                            <li><strong>Pago exitoso:</strong> 4242 4242 4242 4242</li>
+                            <li><strong>Pago rechazado:</strong> 4000 0000 0000 0002</li>
+                            <li><strong>Fondos insuficientes:</strong> 4000 0000 0000 9995</li>
+                        </ul>
+                        <p>CVV: 123. Fecha: cualquier fecha futura. Consulta
+                            <a href="https://developers.conekta.com/docs/pruebas-tarjetas"
+                                target="_blank" rel="noopener noreferrer">tarjetas de prueba oficiales</a>.
+                        </p>
+                    </section>
+                </div>
             </div>
         </section>
 

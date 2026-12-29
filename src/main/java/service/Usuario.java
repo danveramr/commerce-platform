@@ -1,9 +1,8 @@
-package servicio_ShoppingCart;
+package service;
 
 import java.math.BigDecimal;
 
-public class Usuario
-{
+public class Usuario {
   public Integer id;
   public String nombre;
   public String descripcion;

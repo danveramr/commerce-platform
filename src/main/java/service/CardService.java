@@ -1,4 +1,4 @@
-package servicio_ShoppingCart;
+package service;
 
 import java.sql.Connection;
 import java.sql.PreparedStatement;
@@ -29,8 +29,7 @@ import com.google.gson.annotations.SerializedName;
 
 @Path("cards")
 @Produces(MediaType.APPLICATION_JSON)
-public class CardService
-{
+public class CardService {
   private static final Logger LOGGER = Logger.getLogger(CardService.class.getName());
   private static final Gson JSON = new Gson();
   private static final DataSource POOL = findDataSource();
@@ -40,20 +39,16 @@ public class CardService
 
   @GET
   @Path("config")
-  public Response config()
-  {
+  public Response config() {
     Integer userId = authenticatedUserId();
     if (userId == null)
       return unauthorized();
 
-    try
-    {
+    try {
       Map<String, Object> result = new LinkedHashMap<String, Object>();
       result.put("publicKey", ConektaClient.publicKey());
       return json(200, result);
-    }
-    catch (IllegalStateException e)
-    {
+    } catch (IllegalStateException e) {
       LOGGER.log(Level.SEVERE, "Falta configurar la llave pública de Conekta.", e);
       return error(503, "El servicio de tarjetas no está configurado.");
     }
@@ -61,24 +56,20 @@ public class CardService
 
   @GET
   @Path("")
-  public Response list()
-  {
+  public Response list() {
     Integer userId = authenticatedUserId();
     if (userId == null)
       return unauthorized();
 
     try (Connection connection = openConnection();
-         PreparedStatement query = connection.prepareStatement(
-             "SELECT id, brand, last4, exp_month, exp_year " +
-                 "FROM tarjetas_conekta WHERE usuario_id = ? " +
-                 "ORDER BY fecha_creacion DESC"))
-    {
+        PreparedStatement query = connection.prepareStatement(
+            "SELECT id, brand, last4, exp_month, exp_year " +
+                "FROM tarjetas_conekta WHERE usuario_id = ? " +
+                "ORDER BY fecha_creacion DESC")) {
       query.setInt(1, userId);
-      try (ResultSet result = query.executeQuery())
-      {
+      try (ResultSet result = query.executeQuery()) {
         List<Map<String, Object>> cards = new ArrayList<Map<String, Object>>();
-        while (result.next())
-        {
+        while (result.next()) {
           Map<String, Object> card = new LinkedHashMap<String, Object>();
           card.put("id", result.getLong("id"));
           card.put("brand", result.getString("brand"));
@@ -89,9 +80,7 @@ public class CardService
         }
         return json(200, cards);
       }
-    }
-    catch (SQLException e)
-    {
+    } catch (SQLException e) {
       LOGGER.log(Level.SEVERE, "No se pudo consultar las tarjetas del usuario.", e);
       return error(500, "No se pudieron consultar las tarjetas.");
     }
@@ -100,19 +89,15 @@ public class CardService
   @POST
   @Path("")
   @Consumes(MediaType.APPLICATION_JSON)
-  public Response add(String body)
-  {
+  public Response add(String body) {
     Integer userId = authenticatedUserId();
     if (userId == null)
       return unauthorized();
 
     CardRequest input;
-    try
-    {
+    try {
       input = JSON.fromJson(body, CardRequest.class);
-    }
-    catch (JsonParseException e)
-    {
+    } catch (JsonParseException e) {
       return error(400, "Los datos de la tarjeta no son válidos.");
     }
 
@@ -123,49 +108,37 @@ public class CardService
       return error(400, "La tarjeta que se desea cambiar no es válida.");
 
     ConektaClient conekta;
-    try
-    {
+    try {
       conekta = new ConektaClient();
-    }
-    catch (IllegalStateException e)
-    {
+    } catch (IllegalStateException e) {
       LOGGER.log(Level.SEVERE, "Falta configurar la llave privada de Conekta.", e);
       return error(503, "El servicio de tarjetas no está configurado.");
     }
 
     ConektaClient.PaymentSource source;
     String customerId;
-    try (Connection connection = openConnection())
-    {
+    try (Connection connection = openConnection()) {
       UserData user = findUser(connection, userId);
       if (user == null)
         return error(404, "La cuenta no existe.");
 
       customerId = getOrCreateCustomerId(connection, user, conekta);
       source = conekta.createPaymentSource(customerId, input.tokenId);
-    }
-    catch (ConektaApiException e)
-    {
+    } catch (ConektaApiException e) {
       LOGGER.log(Level.WARNING, "Conekta rechazó el alta de una tarjeta (HTTP " + e.status + ").");
       return error(502, "No se pudo agregar la tarjeta.");
-    }
-    catch (SQLException e)
-    {
+    } catch (SQLException e) {
       LOGGER.log(Level.SEVERE, "No se pudo preparar el alta de una tarjeta.", e);
       return error(500, "No se pudo agregar la tarjeta.");
     }
 
     String oldSourceId = null;
-    try (Connection connection = openConnection())
-    {
+    try (Connection connection = openConnection()) {
       connection.setAutoCommit(false);
-      try
-      {
-        if (input.replaceCardId != null)
-        {
+      try {
+        if (input.replaceCardId != null) {
           oldSourceId = findSourceId(connection, userId, input.replaceCardId);
-          if (oldSourceId == null)
-          {
+          if (oldSourceId == null) {
             connection.rollback();
             cleanupSource(conekta, customerId, source.id);
             return error(404, "La tarjeta que se desea cambiar no existe.");
@@ -175,8 +148,7 @@ public class CardService
         try (PreparedStatement insert = connection.prepareStatement(
             "INSERT INTO tarjetas_conekta " +
                 "(usuario_id, conekta_payment_source_id, brand, last4, exp_month, exp_year) " +
-                "VALUES (?, ?, ?, ?, ?, ?)"))
-        {
+                "VALUES (?, ?, ?, ?, ?, ?)")) {
           insert.setInt(1, userId);
           insert.setString(2, source.id);
           insert.setString(3, source.brand);
@@ -186,11 +158,9 @@ public class CardService
           insert.executeUpdate();
         }
 
-        if (input.replaceCardId != null)
-        {
+        if (input.replaceCardId != null) {
           try (PreparedStatement delete = connection.prepareStatement(
-              "DELETE FROM tarjetas_conekta WHERE id = ? AND usuario_id = ?"))
-          {
+              "DELETE FROM tarjetas_conekta WHERE id = ? AND usuario_id = ?")) {
             delete.setLong(1, input.replaceCardId);
             delete.setInt(2, userId);
             delete.executeUpdate();
@@ -198,32 +168,22 @@ public class CardService
         }
 
         connection.commit();
-      }
-      catch (SQLException e)
-      {
+      } catch (SQLException e) {
         connection.rollback();
         cleanupSource(conekta, customerId, source.id);
         throw e;
-      }
-      finally
-      {
+      } finally {
         connection.setAutoCommit(true);
       }
-    }
-    catch (SQLException e)
-    {
+    } catch (SQLException e) {
       LOGGER.log(Level.SEVERE, "No se pudo guardar la tarjeta del usuario.", e);
       return error(500, "No se pudo guardar la tarjeta.");
     }
 
-    if (oldSourceId != null)
-    {
-      try
-      {
+    if (oldSourceId != null) {
+      try {
         conekta.deletePaymentSource(customerId, oldSourceId);
-      }
-      catch (ConektaApiException e)
-      {
+      } catch (ConektaApiException e) {
         LOGGER.log(Level.WARNING, "No se pudo eliminar la tarjeta anterior en Conekta.", e);
         return json(200, withWarning(
             "La tarjeta se agregó, pero no se pudo eliminar la anterior.",
@@ -237,19 +197,15 @@ public class CardService
   @POST
   @Path("delete")
   @Consumes(MediaType.APPLICATION_JSON)
-  public Response delete(String body)
-  {
+  public Response delete(String body) {
     Integer userId = authenticatedUserId();
     if (userId == null)
       return unauthorized();
 
     CardRequest input;
-    try
-    {
+    try {
       input = JSON.fromJson(body, CardRequest.class);
-    }
-    catch (JsonParseException e)
-    {
+    } catch (JsonParseException e) {
       return error(400, "Los datos de la tarjeta no son válidos.");
     }
 
@@ -257,18 +213,14 @@ public class CardService
       return error(400, "La tarjeta que se desea eliminar no es válida.");
 
     ConektaClient conekta;
-    try
-    {
+    try {
       conekta = new ConektaClient();
-    }
-    catch (IllegalStateException e)
-    {
+    } catch (IllegalStateException e) {
       LOGGER.log(Level.SEVERE, "Falta configurar la llave privada de Conekta.", e);
       return error(503, "El servicio de tarjetas no está configurado.");
     }
 
-    try (Connection connection = openConnection())
-    {
+    try (Connection connection = openConnection()) {
       String customerId = findCustomerId(connection, userId);
       String sourceId = findSourceId(connection, userId, input.cardId);
       if (customerId == null || sourceId == null)
@@ -277,63 +229,48 @@ public class CardService
       conekta.deletePaymentSource(customerId, sourceId);
 
       try (PreparedStatement delete = connection.prepareStatement(
-          "DELETE FROM tarjetas_conekta WHERE id = ? AND usuario_id = ?"))
-      {
+          "DELETE FROM tarjetas_conekta WHERE id = ? AND usuario_id = ?")) {
         delete.setLong(1, input.cardId);
         delete.setInt(2, userId);
         delete.executeUpdate();
       }
 
       return json(200, message("Tarjeta eliminada."));
-    }
-    catch (ConektaApiException e)
-    {
+    } catch (ConektaApiException e) {
       LOGGER.log(Level.WARNING, "Conekta rechazó la eliminación de una tarjeta (HTTP " + e.status + ").");
       return error(502, "No se pudo eliminar la tarjeta.");
-    }
-    catch (SQLException e)
-    {
+    } catch (SQLException e) {
       LOGGER.log(Level.SEVERE, "No se pudo eliminar la tarjeta del usuario.", e);
       return error(500, "No se pudo eliminar la tarjeta.");
     }
   }
 
-  private static DataSource findDataSource()
-  {
-    try
-    {
+  private static DataSource findDataSource() {
+    try {
       return (DataSource) new InitialContext().lookup("java:comp/env/jdbc/datasource_Servicio");
-    }
-    catch (Exception e)
-    {
+    } catch (Exception e) {
       throw new IllegalStateException("No se pudo cargar el datasource.", e);
     }
   }
 
-  private Connection openConnection() throws SQLException
-  {
+  private Connection openConnection() throws SQLException {
     return POOL.getConnection();
   }
 
-  private Integer authenticatedUserId()
-  {
+  private Integer authenticatedUserId() {
     return AuthSession.userId(request);
   }
 
-  private Response unauthorized()
-  {
+  private Response unauthorized() {
     return error(401, "Debes iniciar sesión para administrar tus tarjetas.");
   }
 
-  private static UserData findUser(Connection connection, int userId) throws SQLException
-  {
+  private static UserData findUser(Connection connection, int userId) throws SQLException {
     try (PreparedStatement query = connection.prepareStatement(
         "SELECT nombre, apellido, correo, conekta_customer_id " +
-            "FROM usuarios WHERE id = ?"))
-    {
+            "FROM usuarios WHERE id = ?")) {
       query.setInt(1, userId);
-      try (ResultSet result = query.executeQuery())
-      {
+      try (ResultSet result = query.executeQuery()) {
         if (!result.next())
           return null;
 
@@ -351,8 +288,7 @@ public class CardService
       Connection connection,
       UserData user,
       ConektaClient conekta)
-      throws SQLException, ConektaApiException
-  {
+      throws SQLException, ConektaApiException {
     if (user.customerId != null && !user.customerId.trim().isEmpty())
       return user.customerId;
 
@@ -362,8 +298,7 @@ public class CardService
 
     try (PreparedStatement update = connection.prepareStatement(
         "UPDATE usuarios SET conekta_customer_id = ? " +
-            "WHERE id = ? AND conekta_customer_id IS NULL"))
-    {
+            "WHERE id = ? AND conekta_customer_id IS NULL")) {
       update.setString(1, customerId);
       update.setInt(2, user.id);
       update.executeUpdate();
@@ -372,30 +307,24 @@ public class CardService
     return customerId;
   }
 
-  private static String findCustomerId(Connection connection, int userId) throws SQLException
-  {
+  private static String findCustomerId(Connection connection, int userId) throws SQLException {
     try (PreparedStatement query = connection.prepareStatement(
-        "SELECT conekta_customer_id FROM usuarios WHERE id = ?"))
-    {
+        "SELECT conekta_customer_id FROM usuarios WHERE id = ?")) {
       query.setInt(1, userId);
-      try (ResultSet result = query.executeQuery())
-      {
+      try (ResultSet result = query.executeQuery()) {
         return result.next() ? result.getString(1) : null;
       }
     }
   }
 
   private static String findSourceId(Connection connection, int userId, long cardId)
-      throws SQLException
-  {
+      throws SQLException {
     try (PreparedStatement query = connection.prepareStatement(
         "SELECT conekta_payment_source_id FROM tarjetas_conekta " +
-            "WHERE id = ? AND usuario_id = ?"))
-    {
+            "WHERE id = ? AND usuario_id = ?")) {
       query.setLong(1, cardId);
       query.setInt(2, userId);
-      try (ResultSet result = query.executeQuery())
-      {
+      try (ResultSet result = query.executeQuery()) {
         return result.next() ? result.getString(1) : null;
       }
     }
@@ -404,20 +333,15 @@ public class CardService
   private static void cleanupSource(
       ConektaClient conekta,
       String customerId,
-      String sourceId)
-  {
-    try
-    {
+      String sourceId) {
+    try {
       conekta.deletePaymentSource(customerId, sourceId);
-    }
-    catch (ConektaApiException e)
-    {
+    } catch (ConektaApiException e) {
       LOGGER.log(Level.WARNING, "No se pudo limpiar una tarjeta creada en Conekta.", e);
     }
   }
 
-  private static Map<String, Object> cardSummary(ConektaClient.PaymentSource source)
-  {
+  private static Map<String, Object> cardSummary(ConektaClient.PaymentSource source) {
     Map<String, Object> card = new LinkedHashMap<String, Object>();
     card.put("brand", source.brand);
     card.put("last4", source.last4);
@@ -428,37 +352,30 @@ public class CardService
 
   private static Map<String, Object> withWarning(
       String warning,
-      Map<String, Object> card)
-  {
+      Map<String, Object> card) {
     Map<String, Object> result = new LinkedHashMap<String, Object>();
     result.put("warning", warning);
     result.put("card", card);
     return result;
   }
 
-  private static Integer nullableInt(ResultSet result, String column) throws SQLException
-  {
+  private static Integer nullableInt(ResultSet result, String column) throws SQLException {
     int value = result.getInt(column);
     return result.wasNull() ? null : value;
   }
 
-  private static Integer parseNullableInt(String value)
-  {
+  private static Integer parseNullableInt(String value) {
     if (value == null || value.trim().isEmpty())
       return null;
-    try
-    {
+    try {
       return Integer.valueOf(value);
-    }
-    catch (NumberFormatException e)
-    {
+    } catch (NumberFormatException e) {
       return null;
     }
   }
 
   private static void setNullableInt(PreparedStatement statement, int index, String value)
-      throws SQLException
-  {
+      throws SQLException {
     Integer parsed = parseNullableInt(value);
     if (parsed == null)
       statement.setNull(index, java.sql.Types.INTEGER);
@@ -466,30 +383,26 @@ public class CardService
       statement.setInt(index, parsed);
   }
 
-  private static Response json(int status, Object body)
-  {
+  private static Response json(int status, Object body) {
     return Response.status(status)
         .type(MediaType.APPLICATION_JSON)
         .entity(JSON.toJson(body))
         .build();
   }
 
-  private static Response error(int status, String message)
-  {
+  private static Response error(int status, String message) {
     Map<String, Object> body = new LinkedHashMap<String, Object>();
     body.put("message", message);
     return json(status, body);
   }
 
-  private static Map<String, Object> message(String message)
-  {
+  private static Map<String, Object> message(String message) {
     Map<String, Object> body = new LinkedHashMap<String, Object>();
     body.put("message", message);
     return body;
   }
 
-  private static final class CardRequest
-  {
+  private static final class CardRequest {
     @SerializedName("token_id")
     String tokenId;
 
@@ -500,8 +413,7 @@ public class CardService
     Long cardId;
   }
 
-  private static final class UserData
-  {
+  private static final class UserData {
     final int id;
     final String firstName;
     final String lastName;
@@ -513,8 +425,7 @@ public class CardService
         String firstName,
         String lastName,
         String email,
-        String customerId)
-    {
+        String customerId) {
       this.id = id;
       this.firstName = firstName;
       this.lastName = lastName;

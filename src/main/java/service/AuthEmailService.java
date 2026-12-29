@@ -1,4 +1,4 @@
-package servicio_ShoppingCart;
+package service;
 
 import com.resend.Resend;
 import com.resend.core.exception.ResendException;

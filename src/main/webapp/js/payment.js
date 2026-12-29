@@ -1,4 +1,11 @@
-import { appUrl, CARDS_URL, crearCliente, escaparHTML, getElemento } from "./config.js?v=5";
+import {
+    appUrl,
+    CARDS_URL,
+    CHECKOUT_URL,
+    crearCliente,
+    escaparHTML,
+    getElemento
+} from "./config.js?v=6";
 import { redirectToLogin } from "./auth.js?v=5";
 import { sessionReady } from "./header.js?v=1";
 
@@ -6,8 +13,11 @@ let publicKey = null;
 let submitConektaPayment = null;
 let replaceCardId = null;
 let conektaInitialized = false;
+let selectedCardId = null;
+let selectedCard = null;
+let savedCards = [];
 
-async function cardRequest(endpoint, payload) {
+async function requestJson(url, payload) {
     const options = {
         method: payload === undefined ? "GET" : "POST",
         credentials: "include",
@@ -19,12 +29,11 @@ async function cardRequest(endpoint, payload) {
         options.body = JSON.stringify(payload);
     }
 
-    const url = endpoint ? `${CARDS_URL}/${endpoint}` : CARDS_URL;
     let response;
     try {
         response = await fetch(url, options);
     } catch (error) {
-        throw new Error("No fue posible conectar con el servicio de tarjetas.", { cause: error });
+        throw new Error("No fue posible conectar con el servicio.", { cause: error });
     }
 
     const body = await response.text();
@@ -33,15 +42,24 @@ async function cardRequest(endpoint, payload) {
         try {
             result = JSON.parse(body);
         } catch {
-            throw new Error(`El servicio de tarjetas respondió con un formato inválido (HTTP ${response.status}).`);
+            throw new Error(`El servicio respondió con un formato inválido (HTTP ${response.status}).`);
         }
     }
 
     if (!response.ok) {
-        throw new Error(result.message || `No se pudo procesar la tarjeta (HTTP ${response.status}).`);
+        throw new Error(result.message || `No se pudo procesar la solicitud (HTTP ${response.status}).`);
     }
 
     return result;
+}
+
+function cardRequest(endpoint, payload) {
+    const url = endpoint ? `${CARDS_URL}/${endpoint}` : CARDS_URL;
+    return requestJson(url, payload);
+}
+
+function checkoutRequest(endpoint, payload) {
+    return requestJson(`${CHECKOUT_URL}/${endpoint}`, payload);
 }
 
 function setCardMessage(message, state) {
@@ -74,7 +92,7 @@ function renderCards(cards) {
             <div class="saved-card-panel-header">
                 <div>
                     <h4>Sin tarjeta registrada</h4>
-                    <p>Agrega una tarjeta para verla aquí.</p>
+                    <p>Agrega una tarjeta para continuar con el pago.</p>
                 </div>
                 <button type="button" class="saved-card-action" data-card-action="add">Agregar</button>
             </div>
@@ -88,35 +106,51 @@ function renderCards(cards) {
         const panel = document.createElement("article");
         panel.className = "saved-card-panel";
         panel.innerHTML = `
-            <div class="saved-card-panel-header">
-                <div>
-                    <h4>${escaparHTML(card.brand)} •••• ${escaparHTML(card.last4)}</h4>
-                    <p>${escaparHTML(cardExpiration(card))}</p>
-                </div>
-                <button type="button" class="saved-card-action" data-card-action="change">Cambiar</button>
+            <label class="saved-card-choice">
+                <input type="radio" name="saved-card" value="${card.id}">
+                <span>
+                    <strong>${escaparHTML(card.brand)} •••• ${escaparHTML(card.last4)}</strong>
+                    <small>${escaparHTML(cardExpiration(card))}</small>
+                </span>
+            </label>
+            <div class="saved-card-panel-actions">
+                <button type="button" class="saved-card-change" data-card-change>Cambiar</button>
+                <button type="button" class="saved-card-delete" data-card-delete>Eliminar</button>
             </div>
-            <div class="saved-card-details">
-                <span>Marca: ${escaparHTML(card.brand)}</span>
-                <span>Terminación: ${escaparHTML(card.last4)}</span>
-                <span>${escaparHTML(cardExpiration(card))}</span>
-            </div>
-            <button type="button" class="saved-card-delete" data-card-delete>Eliminar tarjeta</button>
         `;
 
-        panel.querySelector("[data-card-action]").addEventListener("click", () => openCardModal(card.id));
+        const radio = panel.querySelector('input[name="saved-card"]');
+        radio.addEventListener("change", () => {
+            selectedCardId = card.id;
+            selectedCard = card;
+            getElemento("btnUseCard").disabled = false;
+        });
+        panel.querySelector("[data-card-change]").addEventListener("click", () => openCardModal(card.id));
         panel.querySelector("[data-card-delete]").addEventListener("click", () => deleteCard(card.id));
         list.appendChild(panel);
     });
+
+    const addPanel = document.createElement("article");
+    addPanel.className = "saved-card-panel saved-card-panel-add";
+    addPanel.innerHTML = `
+        <div>
+            <h4>Agregar otra tarjeta</h4>
+            <p>Captura una tarjeta nueva mediante Conekta.</p>
+        </div>
+        <button type="button" class="saved-card-action" data-card-action="add">Agregar</button>
+    `;
+    addPanel.querySelector("[data-card-action]").addEventListener("click", () => openCardModal(null));
+    list.appendChild(addPanel);
 }
 
 async function loadCards() {
     try {
-        const cards = await cardRequest("");
-        renderCards(cards);
+        savedCards = await cardRequest("");
+        renderCards(savedCards);
         setCardMessage(
-            cards.length === 0
+            savedCards.length === 0
                 ? "Aún no tienes una tarjeta registrada."
-                : "Tus tarjetas están listas para administrarse.",
+                : "Selecciona una tarjeta para continuar.",
             "success"
         );
     } catch (error) {
@@ -133,6 +167,11 @@ async function deleteCard(cardId) {
         setCardMessage("Eliminando tarjeta...", "info");
         await cardRequest("delete", { card_id: cardId });
         await loadCards();
+        if (selectedCardId === cardId) {
+            selectedCardId = null;
+            selectedCard = null;
+            getElemento("btnUseCard").disabled = true;
+        }
         setCardMessage("Tarjeta eliminada.", "success");
     } catch (error) {
         setCardMessage(error.message, "error");
@@ -150,10 +189,15 @@ async function saveCard(tokenId) {
             payload.replace_card_id = replaceCardId;
         }
 
-        const result = await cardRequest("", payload);
+        await cardRequest("", payload);
         closeCardModal();
         await loadCards();
-        setCardMessage(result.warning || "Tarjeta agregada correctamente.", result.warning ? "warning" : "success");
+        const firstCard = savedCards[0];
+        if (firstCard) {
+            selectedCardId = firstCard.id;
+            selectedCard = firstCard;
+            useSelectedCard();
+        }
     } catch (error) {
         setModalMessage(error.message, "error");
         submit.disabled = false;
@@ -175,21 +219,6 @@ function initializeConekta() {
         throw new Error("No se pudo cargar el tokenizador de Conekta.");
     }
 
-    const callbacks = {
-        onCreateTokenSucceeded: token => saveCard(token.id),
-        onCreateTokenError: () => {
-            setModalMessage("No se pudo validar la tarjeta. Revisa los datos e inténtalo otra vez.", "error");
-            getElemento("card-submit").disabled = false;
-        },
-        onGetInfoSuccess: () => {
-            getElemento("card-submit").disabled = false;
-            setModalMessage("Formulario de tarjeta listo.", "success");
-        },
-        onUpdateSubmitTrigger: submitFunction => {
-            submitConektaPayment = submitFunction;
-        }
-    };
-
     components.Card({
         config: {
             targetIFrame: "#conektaIframeContainer",
@@ -197,7 +226,20 @@ function initializeConekta() {
             locale: "es",
             useExternalSubmit: true
         },
-        callbacks,
+        callbacks: {
+            onCreateTokenSucceeded: token => saveCard(token.id),
+            onCreateTokenError: () => {
+                setModalMessage("No se pudo validar la tarjeta. Revisa los datos.", "error");
+                getElemento("card-submit").disabled = false;
+            },
+            onGetInfoSuccess: () => {
+                getElemento("card-submit").disabled = false;
+                setModalMessage("Formulario de tarjeta listo.", "success");
+            },
+            onUpdateSubmitTrigger: submitFunction => {
+                submitConektaPayment = submitFunction;
+            }
+        },
         options: {
             backgroundMode: "lightMode",
             colorPrimary: "#345eea",
@@ -214,10 +256,10 @@ function initializeConekta() {
 function openCardModal(cardId) {
     replaceCardId = cardId;
     const modal = getElemento("card-modal");
-    getElemento("card-modal-title").textContent = cardId == null ? "Agregar tarjeta" : "Cambiar tarjeta";
+    getElemento("card-modal-title").textContent =
+        cardId == null ? "Agregar tarjeta" : "Cambiar tarjeta";
     getElemento("card-submit").disabled = true;
     setModalMessage("Cargando formulario seguro...", "info");
-
     modal.showModal();
     try {
         initializeConekta();
@@ -233,18 +275,80 @@ function closeCardModal() {
     }
 }
 
+function showMethodStep() {
+    getElemento("payment-step-card").hidden = true;
+    getElemento("payment-step-method").hidden = false;
+}
+
+function showCardStep() {
+    getElemento("payment-step-method").hidden = true;
+    getElemento("payment-step-card").hidden = false;
+    loadCards();
+}
+
+function useSelectedCard() {
+    if (!selectedCard || selectedCardId == null) {
+        return;
+    }
+
+    getElemento("selected-card-name").textContent =
+        `${selectedCard.brand} •••• ${selectedCard.last4}`;
+    getElemento("selected-card-expiration").textContent =
+        cardExpiration(selectedCard);
+    getElemento("selected-card-summary").hidden = false;
+    getElemento("btnComprar").hidden = false;
+    showMethodStep();
+}
+
 async function initializeCards() {
-    let configError = null;
     try {
         const config = await cardRequest("config");
         publicKey = config.publicKey;
     } catch (error) {
-        configError = error;
+        setCardMessage(error.message, "error");
+    }
+}
+
+function showPaymentResult(status, message) {
+    const result = getElemento("payment-result");
+    const title = getElemento("payment-result-title");
+    result.hidden = false;
+    result.dataset.state = status;
+    title.textContent =
+        status === "paid"
+            ? "Compra realizada"
+            : status === "pending"
+                ? "Pago pendiente"
+                : "Pago no realizado";
+    getElemento("payment-result-message").textContent = message;
+}
+
+async function buy() {
+    if (selectedCardId == null) {
+        showPaymentResult("error", "Selecciona una tarjeta antes de comprar.");
+        return;
     }
 
-    await loadCards();
-    if (configError) {
-        setCardMessage(configError.message, "error");
+    const button = getElemento("btnComprar");
+    button.disabled = true;
+    button.textContent = "Procesando...";
+    showPaymentResult("pending", "Procesando el pago con Conekta...");
+
+    try {
+        const result = await checkoutRequest("pay", {
+            card_id: selectedCardId,
+            idempotency_key: crypto.randomUUID()
+        });
+        showPaymentResult(result.status, result.message);
+        if (result.status === "paid") {
+            getElemento("btnComprar").hidden = true;
+            getElemento("selected-card-summary").hidden = true;
+        }
+    } catch (error) {
+        showPaymentResult("error", error.message);
+    } finally {
+        button.disabled = false;
+        button.textContent = "Comprar ahora";
     }
 }
 
@@ -255,7 +359,7 @@ async function validarCarrito(message) {
             return;
         }
         if (code !== 200) {
-            message.textContent = `No se pudo validar el carrito (HTTP ${code}). Vuelve al carrito e inténtalo otra vez.`;
+            message.textContent = `No se pudo validar el carrito (HTTP ${code}).`;
             return;
         }
         if (!Array.isArray(result) || result.length === 0) {
@@ -268,10 +372,10 @@ async function validarCarrito(message) {
         }, 0);
         getElemento("checkout-total").textContent = `Total a pagar: $${total.toFixed(2)}`;
         document.querySelectorAll('input[name="payment-method"]').forEach(method => {
-            method.disabled = false;
+            method.disabled = method.value !== "card";
         });
         message.textContent =
-            "Puedes seleccionar un método, pero por ahora el sitio no procesa pagos ni solicita datos financieros.";
+            "El pago con tarjeta se realiza en modo Sandbox. No se procesarán cargos reales.";
     });
 }
 
@@ -290,6 +394,16 @@ async function inicializarPago() {
         method.disabled = true;
     });
 
+    document.querySelectorAll('input[name="payment-method"]').forEach(method => {
+        method.addEventListener("change", () => {
+            getElemento("btnPaymentNext").disabled = method.value !== "card";
+        });
+    });
+
+    getElemento("btnPaymentNext").addEventListener("click", showCardStep);
+    getElemento("btnCardBack").addEventListener("click", showMethodStep);
+    getElemento("btnUseCard").addEventListener("click", useSelectedCard);
+    getElemento("btnComprar").addEventListener("click", buy);
     getElemento("card-modal-close").addEventListener("click", closeCardModal);
     getElemento("card-submit").addEventListener("click", () => {
         if (submitConektaPayment) {

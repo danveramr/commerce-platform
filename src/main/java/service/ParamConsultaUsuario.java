@@ -1,6 +1,5 @@
-package servicio_ShoppingCart;
+package service;
 
-public class ParamConsultaUsuario
-{
+public class ParamConsultaUsuario {
   public String email;
 }

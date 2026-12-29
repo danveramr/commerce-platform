@@ -1,11 +1,9 @@
-package servicio_ShoppingCart;
+package service;
 
-public class Error
-{
+public class Error {
   public String mensaje;
 
-  public Error(String mensaje)
-  {
+  public Error(String mensaje) {
     this.mensaje = mensaje;
   }
 }

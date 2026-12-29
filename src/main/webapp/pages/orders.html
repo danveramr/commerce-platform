@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mis pedidos</title>
+    <link rel="stylesheet" href="../css/estilos.css?v=7">
+    <script type="module" src="../js/header.js?v=1"></script>
+    <script type="module" src="../js/orders.js?v=1"></script>
+    <script type="module" src="../js/footer.js"></script>
+</head>
+
+<body data-page-title="Mis pedidos">
+    <header data-shared-header></header>
+    <main>
+        <section class="orders-section" aria-labelledby="orders-title">
+            <div class="orders-shell">
+                <div class="orders-heading">
+                    <div>
+                        <h2 id="orders-title">Mis pedidos</h2>
+                        <p>Consulta el estado y el detalle de tus compras.</p>
+                    </div>
+                    <a class="button-secondary" href="productos.html" data-app-route="products">
+                        Seguir comprando
+                    </a>
+                </div>
+
+                <p id="orders-message" class="orders-message" role="status" aria-live="polite">
+                    Cargando tus pedidos...
+                </p>
+                <div id="orders-list" class="orders-list"></div>
+            </div>
+        </section>
+    </main>
+    <footer data-shared-footer></footer>
+</body>
+
+</html>

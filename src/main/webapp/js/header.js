@@ -6,6 +6,7 @@ const routes = {
     products: "pages/productos.html",
     capture: "pages/captura.html",
     cart: "pages/cart.html",
+    orders: "pages/orders.html",
     login: "pages/login.html"
 };
 
@@ -44,6 +45,7 @@ async function initializeHeader() {
         const accountButton = document.getElementById("auth-user");
         const accountDropdown = document.getElementById("account-dropdown");
         const logoutButton = document.getElementById("btnLogout");
+        const ordersLink = document.getElementById("btnOrders");
         const authMessage = document.getElementById("auth-message");
 
         accountButton.addEventListener("click", () => {
@@ -83,6 +85,7 @@ async function initializeHeader() {
         accountMenu.hidden = !user;
         captureLink.hidden = !user;
         logoutButton.hidden = !user;
+        ordersLink.hidden = !user;
 
         if (user) {
             const fullName = [user.nombre, user.apellido].filter(Boolean).join(" ");

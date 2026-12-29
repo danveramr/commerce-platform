@@ -1,19 +1,16 @@
-package servicio_ShoppingCart;
+package service;
 
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpSession;
 
-final class AuthSession
-{
+final class AuthSession {
   private static final String USER_ID_ATTRIBUTE = "authenticatedUserId";
   private static final int TIMEOUT_SECONDS = 30 * 60;
 
-  private AuthSession()
-  {
+  private AuthSession() {
   }
 
-  static void start(HttpServletRequest request, int userId)
-  {
+  static void start(HttpServletRequest request, int userId) {
     HttpSession previousSession = request.getSession(false);
     if (previousSession != null)
       previousSession.invalidate();
@@ -23,8 +20,7 @@ final class AuthSession
     session.setAttribute(USER_ID_ATTRIBUTE, userId);
   }
 
-  static Integer userId(HttpServletRequest request)
-  {
+  static Integer userId(HttpServletRequest request) {
     HttpSession session = request.getSession(false);
     if (session == null)
       return null;

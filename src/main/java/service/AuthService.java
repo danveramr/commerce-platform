@@ -1,4 +1,4 @@
-package servicio_ShoppingCart;
+package service;
 
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;

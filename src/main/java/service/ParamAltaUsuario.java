@@ -1,6 +1,5 @@
-package servicio_ShoppingCart;
+package service;
 
-public class ParamAltaUsuario
-{
+public class ParamAltaUsuario {
   public Usuario usuario;
 }
