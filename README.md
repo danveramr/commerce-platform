@@ -2,7 +2,7 @@
 
 ## Overview
 
-ShoppingCart is a web-based e-commerce application developed to provide an online shopping experience, featuring product management, user authentication, and shopping cart functionality.
+DIPAC is a web-based e-commerce application developed to provide an online shopping experience, featuring product management, user authentication, and shopping cart functionality.
 
 The project follows a client-server architecture, integrating a Java backend with a web-based frontend and a relational database.
 
