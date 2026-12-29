@@ -1,4 +1,6 @@
-# DIPAC · E-commerce
+# DIPAC
+
+> E-commerce Platform
 
 ## Overview
 
