@@ -12,17 +12,20 @@ The project follows a client-server architecture, integrating a Java backend wit
 - **Product Catalog:** Browse and search available products.
 - **Shopping Cart:** Add, manage, and remove products from the shopping cart.
 - **User Authentication:** User login and access management.
+- **Card Management:** Register, retrieve, replace, and delete saved payment cards.
+- **Payment Processing:** Process credit and debit card payments through Conekta.
 - **Database Integration:** Persistent data storage and management.
 
 ## Technologies
 
-| Category | Technologies |
-|---|---|
-| Backend | Java |
-| Frontend | HTML, CSS, JavaScript |
-| Database | MySQL |
-| Build Tool | Apache Maven |
-| Application Server | Apache Tomcat |
+| **Category**       | **Technologies**                  |
+| ------------------ | --------------------------------- |
+| Backend            | Java                              |
+| Frontend           | HTML, CSS, JavaScript             |
+| Database           | MySQL                             |
+| Build Tool         | Apache Maven                      |
+| Application Server | Apache Tomcat                     |
+| Payment Integration| Conekta                           |
 
 ## Third-Party Code
 
