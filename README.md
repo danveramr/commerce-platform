@@ -1,4 +1,4 @@
-# E-commerce
+# DIPAC · E-commerce
 
 ## Overview
 
